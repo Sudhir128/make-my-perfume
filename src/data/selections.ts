@@ -79,3 +79,28 @@ export function discountPct(price: number, compareAt: number): number {
   if (!(price > 0) || !(compareAt > price)) return 0;
   return Math.round((1 - price / compareAt) * 100);
 }
+
+export const NARRATIVE_SHOWCASE_LIMIT = 6;
+
+/**
+ * Curated subset for the Homepage Narrative Stage 3 ("Six scents, as they stand."):
+ * prioritizes signature / featured editions, capped at 6 so large catalogues
+ * never bloat the sticky bottle scrollytelling stage.
+ */
+export function narrativeShowcase(products: readonly Product[], limit = NARRATIVE_SHOWCASE_LIMIT): Product[] {
+  const marked = products.filter((p) => p.isSignature || p.isFeatured);
+  const rest = products.filter((p) => !p.isSignature && !p.isFeatured);
+  return [...marked, ...rest].slice(0, limit);
+}
+
+/**
+ * Curated subset for the Drydown smelling-strip chooser: prioritizes products
+ * that carry fragrance pyramid notes (top/heart/base), capped at 6.
+ */
+export function drydownShowcase(products: readonly Product[], limit = NARRATIVE_SHOWCASE_LIMIT): Product[] {
+  const withNotes = products.filter(
+    (p) => p.notes.top.length > 0 || p.notes.heart.length > 0 || p.notes.base.length > 0,
+  );
+  const pool = withNotes.length > 0 ? withNotes : products;
+  return narrativeShowcase(pool, limit);
+}

@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { useLoaderData, useSearchParams } from 'react-router';
+import { Link, useLoaderData, useSearchParams } from 'react-router';
 import {
   Check,
   CheckCircle2,
   Copy,
+  CreditCard,
   Download,
   Mail,
   Pencil,
@@ -37,9 +38,11 @@ import {
   submitCustomPerfumeOrder,
 } from '../data/customPerfume';
 import type { PaymentMethod } from '../data/orders';
+import { dispatchInvoiceEmail } from '../data/orders';
 import { formatINR } from '../lib/format';
 import { downloadInvoiceHtml, downloadInvoicePdf, printInvoiceHtml } from '../lib/invoice';
 import { generateQrMatrix } from '../lib/qr';
+import { openRazorpayCheckout, releaseUnpaidRazorpayOrder, requestRazorpayOrder, verifyRazorpayPayment } from '../lib/razorpay';
 import { getSupabaseConfig } from '../lib/supabaseConfig';
 import { useCustomerAuth } from '../store/customerAuth';
 import { useOrders } from '../store/orders';
@@ -76,6 +79,7 @@ export default function Make() {
 
   // Payment & customer auth dialog after clicking CREATE MY PERFUME
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const pendingRazorpayRef = useRef<CustomOrderConfirmation | null>(null);
   const savedProfile = useProfile((s) => s.details);
   const saveProfile = useProfile((s) => s.save);
   const addOrder = useOrders((s) => s.addOrder);
@@ -106,6 +110,7 @@ export default function Make() {
   const [confirmation, setConfirmation] = useState<CustomOrderConfirmation | null>(null);
 
   const [upiConfig, setUpiConfig] = useState({ vpa: 'makemyperfume@upi', name: 'Make My Perfume' });
+  const [razorpayEnabled, setRazorpayEnabled] = useState(false);
 
   useEffect(() => {
     void initCustomerAuth();
@@ -119,6 +124,9 @@ export default function Make() {
             vpa: cfg.merchantUpiId || 'makemyperfume@upi',
             name: cfg.merchantName || 'Make My Perfume',
           });
+        }
+        if (cfg.razorpayKeyId) {
+          setRazorpayEnabled(true);
         }
       })
       .catch(() => {});
@@ -316,15 +324,45 @@ export default function Make() {
 
     setSubmittingOrder(true);
     try {
-      const placed = await submitCustomPerfumeOrder({
-        draft,
-        shippingAddress,
-        city,
-        state: stateName,
-        pincode,
-        paymentMethod,
-        upiReference,
-      });
+      let placed: CustomOrderConfirmation;
+      if (paymentMethod === 'razorpay' && pendingRazorpayRef.current) {
+        placed = pendingRazorpayRef.current;
+      } else {
+        if (pendingRazorpayRef.current) {
+          await releaseUnpaidRazorpayOrder(pendingRazorpayRef.current.orderId);
+          pendingRazorpayRef.current = null;
+        }
+        placed = await submitCustomPerfumeOrder({
+          draft,
+          shippingAddress,
+          city,
+          state: stateName,
+          pincode,
+          paymentMethod,
+          upiReference,
+        });
+      }
+
+      if (paymentMethod === 'razorpay') {
+        pendingRazorpayRef.current = placed;
+        const rpOrder = await requestRazorpayOrder(placed.orderId);
+        const rpSuccess = await openRazorpayCheckout(rpOrder);
+        await verifyRazorpayPayment(placed.orderId, rpSuccess);
+        placed.paymentStatus = 'paid';
+        pendingRazorpayRef.current = null;
+        const emailRes = await dispatchInvoiceEmail({
+          orderId: placed.orderId,
+          outboxId: placed.outboxId,
+          orderNumber: placed.orderNumber,
+          invoiceNumber: placed.invoiceNumber,
+          recipientEmail: placed.customerEmail,
+          recipientName: placed.customerName,
+          recipientPhone: draft.mobileNumber,
+          invoiceHtml: placed.invoiceHtml,
+        });
+        placed.emailStatus = emailRes.status;
+        placed.emailMessage = emailRes.message;
+      }
 
       saveProfile({
         name: draft.fullName,
@@ -386,7 +424,11 @@ export default function Make() {
             <div>
               <dt>Payment</dt>
               <dd>
-                {confirmation.paymentMethod === 'upi' ? `UPI (${confirmation.upiReference})` : 'Cash on Delivery (COD)'} ·{' '}
+                {confirmation.paymentMethod === 'upi'
+                  ? `UPI (${confirmation.upiReference})`
+                  : confirmation.paymentMethod === 'razorpay'
+                    ? 'Online Payment (Razorpay)'
+                    : 'Cash on Delivery (COD)'} ·{' '}
                 <strong className="tabular">{formatINR(confirmation.totalInr)}</strong>
               </dd>
             </div>
@@ -969,7 +1011,13 @@ export default function Make() {
                     setDraft((p) => ({ ...p, consentAccepted: e.target.checked }));
                   }}
                 />
-                <span>I agree to be contacted about my personalized perfume request and acknowledge the Privacy Policy.</span>
+                <span>
+                  I agree to be contacted about my personalized perfume request and acknowledge the{' '}
+                  <Link to="/privacy-policy" target="_blank" rel="noopener noreferrer">
+                    Privacy Policy
+                  </Link>
+                  .
+                </span>
               </label>
               {stepErrors.consentAccepted && (
                 <p className={styles.error} role="alert">
@@ -1177,6 +1225,23 @@ export default function Make() {
                     <span>Scan QR or pay via UPI ID &amp; enter your UTR reference.</span>
                   </div>
                 </label>
+
+                {razorpayEnabled && (
+                  <label className={styles.payCard}>
+                    <input
+                      type="radio"
+                      name="customPaymentMethod"
+                      value="razorpay"
+                      checked={paymentMethod === 'razorpay'}
+                      onChange={() => setPaymentMethod('razorpay')}
+                    />
+                    <CreditCard size={18} strokeWidth={1.5} aria-hidden="true" />
+                    <div>
+                      <strong>Online Payment (UPI, Cards &amp; Netbanking)</strong>
+                      <span>Instant verified checkout powered by Razorpay.</span>
+                    </div>
+                  </label>
+                )}
               </div>
             </fieldset>
 

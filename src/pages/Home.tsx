@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { NarrativeStage } from '../narrative/NarrativeStage';
 import { Link, useLoaderData } from 'react-router';
 import type { Product } from '../data/catalog';
-import type { CarouselItem } from '../data/selections';
+import { drydownShowcase, narrativeShowcase, type CarouselItem } from '../data/selections';
 import { listFamilies, listHomepageCarousels, listProducts } from '../data/repository';
 import { useNarrativeTier } from '../narrative/useNarrativeTier';
 import { Botanical } from '../components/Botanical';
@@ -72,6 +72,8 @@ export default function Home() {
     () => families.map((family) => ({ family, scent: products.find((p) => p.collection === family)?.name ?? '' })),
     [families, products],
   );
+  const showcaseSix = useMemo(() => narrativeShowcase(products), [products]);
+  const drydownSix = useMemo(() => drydownShowcase(products), [products]);
 
   const carouselTabs = useMemo(
     () => [
@@ -198,7 +200,7 @@ export default function Home() {
               </h2>
             </Reveal>
             <ul ref={cards} className={styles.cards}>
-              {products.map((p) => (
+              {showcaseSix.map((p) => (
                 <li key={p.slug} data-active-key={p.slug}>
                   <ProductCard product={p} compact />
                 </li>
@@ -207,7 +209,7 @@ export default function Home() {
           </div>
           <div className={styles.bottleColumn} data-scene-slot="bottle">
             <div className={styles.bottleSticky}>
-              <CollectionBottle cards={cards} products={products} />
+              <CollectionBottle cards={cards} products={showcaseSix} />
             </div>
           </div>
         </div>
@@ -253,7 +255,7 @@ export default function Home() {
       </div>
 
       {/* ── The Drydown (existing signature section) ─────────────────── */}
-      <Drydown products={products} />
+      <Drydown products={drydownSix} />
 
       {/* ── Explore scents: every family, one tile each ──────────────── */}
       <section className={`${styles.explore} page-width`} aria-labelledby="explore-title">

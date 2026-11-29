@@ -83,6 +83,18 @@ export function SiteFooter() {
       </div>
       <div className={styles.bottom}>
         <span>© 2026 Make My Perfume</span>
+        <Link to="/privacy-policy" className={styles.adminBottomLink}>
+          Privacy
+        </Link>
+        <Link to="/terms" className={styles.adminBottomLink}>
+          Terms
+        </Link>
+        <Link to="/shipping-policy" className={styles.adminBottomLink}>
+          Shipping
+        </Link>
+        <Link to="/refund-policy" className={styles.adminBottomLink}>
+          Refunds
+        </Link>
         <Link to="/admin" className={styles.adminBottomLink}>
           Admin Portal Login
         </Link>

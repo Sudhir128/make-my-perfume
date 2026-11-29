@@ -20,6 +20,7 @@ export interface ProductLine {
   /** Provisional INR price captured when added. */
   unitPrice: number;
   qty: number;
+  personalisation?: string;
 }
 
 // Custom blend lines arrive with the builder (Milestone 3).
@@ -27,7 +28,7 @@ export type BagLine = ProductLine;
 
 interface BagState {
   lines: BagLine[];
-  addProduct: (product: Product, qty?: number) => void;
+  addProduct: (product: Product, qty?: number, personalisation?: string) => void;
   setQty: (id: string, qty: number) => void;
   /** Removes a line and returns it with its position, so it can be restored. */
   remove: (id: string) => { line: BagLine; index: number } | null;
@@ -41,9 +42,12 @@ export const useBag = create<BagState>()(
   persist(
     (set, get) => ({
       lines: [],
-      addProduct: (product, qty = 1) =>
+      addProduct: (product, qty = 1, personalisation) =>
         set((s) => {
-          const id = `${product.slug}-${product.sizeMl}`;
+          const cleanCustom = personalisation?.trim() || '';
+          const id = cleanCustom
+            ? `${product.slug}-${product.sizeMl}-${cleanCustom.toLowerCase().replace(/[^a-z0-9]/g, '_')}`
+            : `${product.slug}-${product.sizeMl}`;
           const existing = s.lines.find((l) => l.id === id);
           if (existing) {
             return { lines: s.lines.map((l) => (l.id === id ? { ...l, qty: clampQty(l.qty + qty) } : l)) };
@@ -58,6 +62,7 @@ export const useBag = create<BagState>()(
             sku: product.sku,
             unitPrice: product.price,
             qty: clampQty(qty),
+            ...(cleanCustom ? { personalisation: cleanCustom } : {}),
           };
           return { lines: [...s.lines, line] };
         }),

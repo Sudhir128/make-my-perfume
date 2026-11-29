@@ -4,6 +4,10 @@
  * Conforms to ISO 32000-1 (%PDF-1.4), rendering crisp vector layouts, luxury Atelier branding,
  * and complete order breakdowns for both standard catalog and bespoke "Create Your Perfume" orders.
  */
+import { computeGstBreakdown, gstConfigFromRuntime, type GstTaxConfig } from './gst';
+import { getCachedSupabaseConfig } from './supabaseConfig';
+
+export type { GstTaxConfig };
 
 export interface InvoiceItem {
   name: string;
@@ -111,7 +115,11 @@ export function parseInvoiceHtml(html: string): InvoiceData {
   // Extract Payment Info
   const payMatch = html.match(/Payment:?<\/strong>\s*([^<]+)/i);
   const rawPayment = (payMatch && payMatch[1]) ? cleanText(payMatch[1]) : 'Cash on Delivery (COD)';
-  const paymentMethod = /UPI/i.test(rawPayment) ? rawPayment : 'Cash on Delivery (COD)';
+  const paymentMethod = /Razorpay|Online Payment/i.test(rawPayment)
+    ? rawPayment
+    : /UPI/i.test(rawPayment)
+      ? rawPayment
+      : 'Cash on Delivery (COD)';
 
   // Extract Payment Status
   const statusMatch = html.match(/Status:?<\/strong>\s*([^<]+)/i) ||
@@ -338,10 +346,18 @@ function formatInrPdf(amount: number): string {
   return `Rs. ${Math.round(amount).toLocaleString('en-IN')}`;
 }
 
+function formatInrExactPdf(amount: number): string {
+  return `Rs. ${amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
 /**
  * Generates an official ISO 32000-1 (%PDF-1.4) vector PDF binary buffer.
  */
-export function generateInvoicePdfBytes(dataOrHtml: InvoiceData | string, fallbackInvoiceNumber?: string): Uint8Array {
+export function generateInvoicePdfBytes(
+  dataOrHtml: InvoiceData | string,
+  fallbackInvoiceNumber?: string,
+  gstConfig?: GstTaxConfig,
+): Uint8Array {
   const data: InvoiceData = typeof dataOrHtml === 'string'
     ? parseInvoiceHtml(dataOrHtml)
     : dataOrHtml;
@@ -349,6 +365,9 @@ export function generateInvoicePdfBytes(dataOrHtml: InvoiceData | string, fallba
   if (fallbackInvoiceNumber && !data.invoiceNumber) {
     data.invoiceNumber = fallbackInvoiceNumber;
   }
+
+  const effectiveGst = gstConfig ?? gstConfigFromRuntime(getCachedSupabaseConfig());
+  const gst = computeGstBreakdown(data.total, data.state, effectiveGst);
 
   // A4 dimensions: 595.28 x 841.89 points (72 DPI)
   const pageWidth = 595.28;
@@ -570,33 +589,77 @@ export function generateInvoicePdfBytes(dataOrHtml: InvoiceData | string, fallba
 
   currentY = rowY - 10;
 
-  // 7. TOTALS SUMMARY BOX (Right aligned)
-  const totalsWidth = 220;
+  // 7. TOTALS SUMMARY BOX (Right aligned) + Optional Statutory Seller Tax Block (Left aligned)
+  const totalsWidth = 245;
   const totalsX = marginX + contentWidth - totalsWidth;
-  const totalsHeight = 58;
+  const totalsHeight = gst ? (gst.isIntraState ? 104 : 90) : 58;
   const totalsY = currentY - totalsHeight;
+
+  if (gst) {
+    const sellerBoxW = contentWidth - totalsWidth - 14;
+    fillRect(marginX, totalsY, sellerBoxW, totalsHeight, 0.980, 0.973, 0.957);
+    strokeRect(marginX, totalsY, sellerBoxW, totalsHeight, 0.839, 0.808, 0.757, 0.75);
+    drawText('SUPPLIER TAX REGISTRATION', marginX + 12, totalsY + totalsHeight - 16, '/F1', 7.5, 0.478, 0.353, 0.133);
+    drawText(gst.sellerLegalName, marginX + 12, totalsY + totalsHeight - 30, '/F1', 9.5, 0.078, 0.067, 0.055);
+    drawText(`GSTIN: ${gst.sellerGstin}   |   State Code: ${gst.sellerStateCode}`, marginX + 12, totalsY + totalsHeight - 44, '/F2', 8, 0.2, 0.2, 0.2);
+    drawText(`HSN Code: ${gst.hsnCode}   |   GST @ ${gst.gstRatePct}%`, marginX + 12, totalsY + totalsHeight - 57, '/F2', 8, 0.2, 0.2, 0.2);
+    if (gst.sellerAddress) {
+      drawText(gst.sellerAddress.slice(0, 56), marginX + 12, totalsY + totalsHeight - 70, '/F2', 7.5, 0.369, 0.333, 0.294);
+    }
+  }
 
   fillRect(totalsX, totalsY, totalsWidth, totalsHeight, 0.945, 0.929, 0.902);
   strokeRect(totalsX, totalsY, totalsWidth, totalsHeight, 0.839, 0.808, 0.757, 0.75);
 
-  drawText('Subtotal:', totalsX + 14, totalsY + 42, '/F2', 8.5, 0.369, 0.333, 0.294);
-  drawText(formatInrPdf(data.subtotal), totalsX + totalsWidth - 75, totalsY + 42, '/F2', 8.5, 0.078, 0.067, 0.055);
+  if (gst) {
+    let ty = totalsY + totalsHeight - 16;
+    drawText('Taxable Value:', totalsX + 14, ty, '/F2', 8.5, 0.369, 0.333, 0.294);
+    drawText(formatInrExactPdf(gst.taxableValue), totalsX + totalsWidth - 85, ty, '/F2', 8.5, 0.078, 0.067, 0.055);
 
-  drawText('Shipping & Handling:', totalsX + 14, totalsY + 28, '/F2', 8.5, 0.369, 0.333, 0.294);
-  const shipText = data.shipping === 0 ? 'FREE (Studio)' : formatInrPdf(data.shipping);
-  drawText(shipText, totalsX + totalsWidth - 75, totalsY + 28, '/F1', 8.5, 0.478, 0.353, 0.133);
+    if (gst.isIntraState) {
+      const halfRate = (gst.gstRatePct / 2).toFixed(1).replace(/\.0$/, '');
+      ty -= 14;
+      drawText(`CGST (${halfRate}%):`, totalsX + 14, ty, '/F2', 8.5, 0.369, 0.333, 0.294);
+      drawText(formatInrExactPdf(gst.cgstAmount), totalsX + totalsWidth - 85, ty, '/F2', 8.5, 0.078, 0.067, 0.055);
+      ty -= 14;
+      drawText(`SGST (${halfRate}%):`, totalsX + 14, ty, '/F2', 8.5, 0.369, 0.333, 0.294);
+      drawText(formatInrExactPdf(gst.sgstAmount), totalsX + totalsWidth - 85, ty, '/F2', 8.5, 0.078, 0.067, 0.055);
+    } else {
+      ty -= 14;
+      drawText(`IGST (${gst.gstRatePct}%):`, totalsX + 14, ty, '/F2', 8.5, 0.369, 0.333, 0.294);
+      drawText(formatInrExactPdf(gst.igstAmount), totalsX + totalsWidth - 85, ty, '/F2', 8.5, 0.078, 0.067, 0.055);
+    }
 
-  drawLine(totalsX + 10, totalsY + 22, totalsX + totalsWidth - 10, totalsY + 22, 0.839, 0.808, 0.757, 0.5);
+    ty -= 14;
+    drawText('Shipping & Handling:', totalsX + 14, ty, '/F2', 8.5, 0.369, 0.333, 0.294);
+    const shipText = data.shipping === 0 ? 'FREE (Studio)' : formatInrPdf(data.shipping);
+    drawText(shipText, totalsX + totalsWidth - 85, ty, '/F1', 8.5, 0.478, 0.353, 0.133);
 
-  drawText('TOTAL AMOUNT:', totalsX + 14, totalsY + 8, '/F1', 9.5, 0.078, 0.067, 0.055);
-  drawText(formatInrPdf(data.total), totalsX + totalsWidth - 85, totalsY + 8, '/F1', 11, 0.078, 0.067, 0.055);
+    drawLine(totalsX + 10, totalsY + 24, totalsX + totalsWidth - 10, totalsY + 24, 0.839, 0.808, 0.757, 0.5);
+    drawText('TOTAL (Incl. GST):', totalsX + 14, totalsY + 8, '/F1', 9.5, 0.078, 0.067, 0.055);
+    drawText(formatInrPdf(data.total), totalsX + totalsWidth - 85, totalsY + 8, '/F1', 11, 0.078, 0.067, 0.055);
+  } else {
+    drawText('Subtotal:', totalsX + 14, totalsY + 42, '/F2', 8.5, 0.369, 0.333, 0.294);
+    drawText(formatInrPdf(data.subtotal), totalsX + totalsWidth - 75, totalsY + 42, '/F2', 8.5, 0.078, 0.067, 0.055);
+
+    drawText('Shipping & Handling:', totalsX + 14, totalsY + 28, '/F2', 8.5, 0.369, 0.333, 0.294);
+    const shipText = data.shipping === 0 ? 'FREE (Studio)' : formatInrPdf(data.shipping);
+    drawText(shipText, totalsX + totalsWidth - 75, totalsY + 28, '/F1', 8.5, 0.478, 0.353, 0.133);
+
+    drawLine(totalsX + 10, totalsY + 22, totalsX + totalsWidth - 10, totalsY + 22, 0.839, 0.808, 0.757, 0.5);
+
+    drawText('TOTAL AMOUNT:', totalsX + 14, totalsY + 8, '/F1', 9.5, 0.078, 0.067, 0.055);
+    drawText(formatInrPdf(data.total), totalsX + totalsWidth - 85, totalsY + 8, '/F1', 11, 0.078, 0.067, 0.055);
+  }
 
   // 8. LEGAL & COMPLIANCE FOOTER
   const footerY = 50;
   drawLine(marginX, footerY + 26, marginX + contentWidth, footerY + 26, 0.839, 0.808, 0.757, 0.5);
 
   drawText(
-    'Make My Perfume Atelier  ·  Artisanal Fragrance Formulations  ·  GST & Studio Compliant',
+    gst
+      ? `${gst.sellerLegalName}  ·  GSTIN ${gst.sellerGstin}  ·  HSN ${gst.hsnCode}  ·  Computer-Generated Tax Invoice`
+      : 'Make My Perfume Atelier  ·  Artisanal Fragrance Formulations  ·  Official Order Receipt',
     marginX + 14,
     footerY + 14,
     '/F1',
@@ -617,21 +680,27 @@ export function generateInvoicePdfBytes(dataOrHtml: InvoiceData | string, fallba
     0.294
   );
 
-  // BUILD COMPLETE %PDF-1.4 DOCUMENT STREAM
+  // BUILD COMPLETE %PDF-1.4 DOCUMENT STREAM (using exact UTF-8 byte offsets)
+  const utf8 = new TextEncoder();
   const contentStream = ops.join('\n');
-  const streamLength = new TextEncoder().encode(contentStream).length;
+  const streamLength = utf8.encode(contentStream).length;
 
   const pdfParts: string[] = [];
   const offsets: number[] = [0];
+  let byteCursor = 0;
+
+  const appendPart = (text: string) => {
+    pdfParts.push(text);
+    byteCursor += utf8.encode(text).length;
+  };
 
   const pushObj = (id: number, body: string) => {
-    const currentOffset = pdfParts.join('').length;
-    offsets[id] = currentOffset;
-    pdfParts.push(`${id} 0 obj\n${body}\nendobj\n`);
+    offsets[id] = byteCursor;
+    appendPart(`${id} 0 obj\n${body}\nendobj\n`);
   };
 
   // Header
-  pdfParts.push('%PDF-1.4\n%\\xE2\\xE3\\xCF\\xD3\n');
+  appendPart('%PDF-1.4\n%\\xE2\\xE3\\xCF\\xD3\n');
 
   // Object 1: Catalog
   pushObj(1, '<< /Type /Catalog /Pages 2 0 R >>');
@@ -656,7 +725,7 @@ export function generateInvoicePdfBytes(dataOrHtml: InvoiceData | string, fallba
   pushObj(9, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique >>');
 
   // Cross-reference table
-  const startXref = pdfParts.join('').length;
+  const startXref = byteCursor;
   let xref = `xref\n0 10\n0000000000 65535 f \n`;
   for (let i = 1; i <= 9; i++) {
     const offsetStr = String(offsets[i]).padStart(10, '0');
@@ -667,26 +736,34 @@ export function generateInvoicePdfBytes(dataOrHtml: InvoiceData | string, fallba
   const creationDate = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14);
   const trailer = `trailer\n<< /Size 10 /Root 1 0 R /Info << /Title (${escapePdfText(data.invoiceNumber)}) /Subject (Official Order Invoice) /Author (Make My Perfume) /Creator (Make My Perfume Atelier PDF Engine) /CreationDate (D:${creationDate}) >> >>\nstartxref\n${startXref}\n%%EOF\n`;
 
-  pdfParts.push(xref);
-  pdfParts.push(trailer);
+  appendPart(xref);
+  appendPart(trailer);
 
   const fullPdfStr = pdfParts.join('');
-  return new TextEncoder().encode(fullPdfStr);
+  return utf8.encode(fullPdfStr);
 }
 
 /**
  * Creates a browser-compatible Blob of type `application/pdf`.
  */
-export function generateInvoicePdfBlob(dataOrHtml: InvoiceData | string, fallbackInvoiceNumber?: string): Blob {
-  const bytes = generateInvoicePdfBytes(dataOrHtml, fallbackInvoiceNumber);
+export function generateInvoicePdfBlob(
+  dataOrHtml: InvoiceData | string,
+  fallbackInvoiceNumber?: string,
+  gstConfig?: GstTaxConfig,
+): Blob {
+  const bytes = generateInvoicePdfBytes(dataOrHtml, fallbackInvoiceNumber, gstConfig);
   return new Blob([bytes as any], { type: 'application/pdf' });
 }
 
 /**
  * Triggers an immediate browser download of the invoice as a true PDF file.
  */
-export function downloadInvoicePdf(invoiceNumber: string, htmlOrData: string | InvoiceData): void {
-  const blob = generateInvoicePdfBlob(htmlOrData, invoiceNumber);
+export function downloadInvoicePdf(
+  invoiceNumber: string,
+  htmlOrData: string | InvoiceData,
+  gstConfig?: GstTaxConfig,
+): void {
+  const blob = generateInvoicePdfBlob(htmlOrData, invoiceNumber, gstConfig);
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;

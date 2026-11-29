@@ -11,6 +11,7 @@ export interface AdminStatus {
   is_admin: boolean;
   has_any_admin: boolean;
   email: string | null;
+  initial_admin_locked?: boolean;
 }
 
 export interface AdminVariant {
@@ -91,7 +92,7 @@ export interface AdminOrder {
   city: string;
   state: string;
   pincode: string;
-  payment_method: 'cod' | 'upi';
+  payment_method: 'cod' | 'upi' | 'razorpay';
   payment_status: 'pending' | 'awaiting_verification' | 'paid' | 'failed' | 'refunded';
   upi_reference: string | null;
   order_status: 'placed' | 'confirmed' | 'packed' | 'shipped' | 'delivered' | 'cancelled';
@@ -104,6 +105,12 @@ export interface AdminOrder {
   notes: string | null;
   outbox_id?: string | null;
   created_at: string;
+  courier_name?: string | null;
+  tracking_number?: string | null;
+  tracking_url?: string | null;
+  shipped_at?: string | null;
+  estimated_delivery_at?: string | null;
+  shipping_status?: 'unfulfilled' | 'label_created' | 'in_transit' | 'out_for_delivery' | 'delivered' | 'failed_attempt' | 'rto' | string;
   items: Array<{
     id: string;
     product_slug: string;
@@ -126,6 +133,22 @@ export interface ActivityLogRow {
   summary: string;
   metadata: Record<string, unknown>;
   created_at: string;
+}
+
+export interface AdminEmailOutboxRow {
+  id: string;
+  order_id: string;
+  order_number: string;
+  invoice_number: string;
+  customer_name: string;
+  recipient_email: string;
+  subject: string;
+  provider: string | null;
+  status: 'pending' | 'sent' | 'failed' | 'queued_no_provider';
+  provider_message_id: string | null;
+  error_message: string | null;
+  created_at: string;
+  sent_at: string | null;
 }
 
 export interface AdminPersonalisedOrder {
@@ -151,13 +174,19 @@ export interface AdminPersonalisedOrder {
   quoted_price_inr: number;
   staff_notes: string | null;
   created_at: string;
+  courier_name?: string | null;
+  tracking_number?: string | null;
+  tracking_url?: string | null;
+  shipped_at?: string | null;
+  estimated_delivery_at?: string | null;
+  shipping_status?: 'unfulfilled' | 'label_created' | 'in_transit' | 'out_for_delivery' | 'delivered' | 'failed_attempt' | 'rto' | string;
   order_number: string | null;
   invoice_number: string | null;
   shipping_address: string | null;
   city: string | null;
   state: string | null;
   pincode: string | null;
-  payment_method: 'cod' | 'upi' | null;
+  payment_method: 'cod' | 'upi' | 'razorpay' | null;
   payment_status: string | null;
   upi_reference: string | null;
   order_status: string | null;
@@ -301,6 +330,28 @@ export async function adminUpdateOrder(orderId: string, orderStatus: string, pay
   if (error) throw new Error(error.message);
 }
 
+export async function adminUpdateOrderShipping(payload: {
+  orderId: string;
+  courierName: string;
+  trackingNumber: string;
+  trackingUrl?: string;
+  shippingStatus: string;
+  estimatedDeliveryAt?: string;
+  notes?: string;
+}): Promise<void> {
+  const sb = await getAdminSupabase();
+  const { error } = await sb.rpc('admin_update_order_shipping', {
+    p_order_id: payload.orderId,
+    p_courier: payload.courierName || null,
+    p_tracking_number: payload.trackingNumber || null,
+    p_tracking_url: payload.trackingUrl || null,
+    p_shipping_status: payload.shippingStatus || 'unfulfilled',
+    p_estimated_delivery: payload.estimatedDeliveryAt || null,
+    p_notes: payload.notes ?? null,
+  });
+  if (error) throw new Error(error.message);
+}
+
 export async function adminResendInvoice(order: AdminOrder): Promise<EmailDispatchResponse> {
   if (!order.invoice_html) {
     return { dispatched: false, status: 'failed', message: 'Order has no stored invoice HTML.' };
@@ -366,6 +417,28 @@ export async function adminUpdatePersonalisedOrder(params: {
   if (error) throw new Error(error.message);
 }
 
+export async function adminUpdateCustomOrderShipping(payload: {
+  requestId: string;
+  courierName: string;
+  trackingNumber: string;
+  trackingUrl?: string;
+  shippingStatus: string;
+  estimatedDeliveryAt?: string;
+  notes?: string;
+}): Promise<void> {
+  const sb = await getAdminSupabase();
+  const { error } = await sb.rpc('admin_update_custom_order_shipping', {
+    p_order_id: payload.requestId,
+    p_courier: payload.courierName || null,
+    p_tracking_number: payload.trackingNumber || null,
+    p_tracking_url: payload.trackingUrl || null,
+    p_shipping_status: payload.shippingStatus || 'unfulfilled',
+    p_estimated_delivery: payload.estimatedDeliveryAt || null,
+    p_notes: payload.notes ?? null,
+  });
+  if (error) throw new Error(error.message);
+}
+
 export async function adminResendPersonalisedInvoice(order: AdminPersonalisedOrder): Promise<EmailDispatchResponse> {
   if (!order.order_id || !order.order_number || !order.invoice_number || !order.email || !order.invoice_html) {
     return { dispatched: false, status: 'failed', message: 'Missing recipient email or stored invoice HTML.' };
@@ -388,4 +461,95 @@ export async function adminSaveCustomPerfumeSizes(
   const { error } = await sb.rpc('admin_save_custom_perfume_sizes', { p_sizes: sizes });
   if (error) throw new Error(error.message);
 }
+
+export async function adminListEmailOutbox(
+  status: 'all' | 'attention' | 'pending' | 'sent' | 'failed' | 'queued_no_provider' = 'all',
+  limit = 100,
+): Promise<AdminEmailOutboxRow[]> {
+  const sb = await getAdminSupabase();
+  const { data, error } = await sb.rpc('admin_list_email_outbox', { p_status: status, p_limit: limit });
+  if (error) throw new Error(error.message);
+  return (data ?? []) as AdminEmailOutboxRow[];
+}
+
+export async function adminApproveProductImages(
+  productIds?: string[],
+): Promise<{ ok: boolean; verified_count: number }> {
+  const sb = await getAdminSupabase();
+  const { data, error } = await sb.rpc('admin_approve_product_images', {
+    p_product_ids: productIds && productIds.length > 0 ? productIds : null,
+  });
+  if (error) throw new Error(error.message);
+  invalidateCatalogueCache();
+  return data as { ok: boolean; verified_count: number };
+}
+
+export async function adminBatchPublishProducts(
+  productIds: string[],
+  verifyImages = true,
+  activateVariants = true,
+): Promise<{ ok: boolean; published_count: number; skipped_count: number }> {
+  const sb = await getAdminSupabase();
+  const { data, error } = await sb.rpc('admin_batch_publish_products', {
+    p_product_ids: productIds,
+    p_verify_images: verifyImages,
+    p_activate_variants: activateVariants,
+  });
+  if (error) throw new Error(error.message);
+  invalidateCatalogueCache();
+  return data as { ok: boolean; published_count: number; skipped_count: number };
+}
+
+export async function adminCreateShiprocketShipment(payload: {
+  orderId?: string;
+  orderNumber: string;
+  orderDate?: string;
+  customerName: string;
+  customerEmail?: string;
+  customerPhone: string;
+  shippingAddress: string;
+  city: string;
+  state: string;
+  pincode: string;
+  paymentMethod?: string;
+  subtotalInr?: number;
+  items?: Array<{ product_name: string; quantity: number; unit_price_inr: number; variant_sku?: string }>;
+}): Promise<{
+  ok: boolean;
+  courierName?: string;
+  awbCode?: string | null;
+  awaitingCourierAssignment?: boolean;
+  trackingUrl?: string | null;
+  error?: string;
+}> {
+  let token = '';
+  try {
+    const sb = await getAdminSupabase();
+    const { data } = await sb.auth.getSession();
+    token = data.session?.access_token ?? '';
+  } catch {
+    token = '';
+  }
+  const res = await fetch('/api/shiprocket-create-shipment', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify(payload),
+  });
+  const json = (await res.json().catch(() => ({}))) as {
+    ok: boolean;
+    courierName?: string;
+    awbCode?: string | null;
+    awaitingCourierAssignment?: boolean;
+    trackingUrl?: string | null;
+    error?: string;
+  };
+  if (!res.ok || !json.ok) {
+    throw new Error(json.error || `Shiprocket API unavailable (HTTP ${res.status}).`);
+  }
+  return json;
+}
+
 

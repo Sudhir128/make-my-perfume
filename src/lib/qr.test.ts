@@ -15,5 +15,15 @@ describe('generateQrMatrix', () => {
     // Bottom-left finder corner
     expect(qr.modules[(qr.size - 1) * qr.size]).toBe(1);
   });
+
+  it('scales cleanly to Version 6 for long UPI URIs above 106 bytes', () => {
+    const longUri = 'upi://pay?pa=makemyperfumeatelier@icici&pn=Make+My+Perfume+Atelier+Chennai&am=14990&cu=INR&tn=Order+MMP20261128';
+    expect(new TextEncoder().encode(longUri).length).toBeGreaterThan(106);
+    const qr = generateQrMatrix(longUri);
+    expect(qr.size).toBe(41);
+    expect(qr.modules).toHaveLength(41 * 41);
+    expect(qr.modules[0]).toBe(1);
+    expect(qr.modules[40]).toBe(1);
+  });
 });
 

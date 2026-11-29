@@ -21,5 +21,14 @@ describe('Supabase storage', () => {
     expect(res.filename).toBe('my-perfume.png');
     expect(res.url).toMatch(/^(https?:\/\/|data:image\/png)/);
   });
+
+  it('rejects unsupported MIME types like image/svg+xml and oversized uploads', async () => {
+    const svgFile = new File(['<svg></svg>'], 'evil.svg', { type: 'image/svg+xml' });
+    await expect(uploadProductImage(svgFile, 'test-prefix')).rejects.toThrow(/Unsupported image format/i);
+
+    const bigFile = new File(['x'], 'huge.png', { type: 'image/png' });
+    Object.defineProperty(bigFile, 'size', { value: 11 * 1024 * 1024 });
+    await expect(uploadProductImage(bigFile, 'test-prefix')).rejects.toThrow(/10 MB/i);
+  });
 });
 

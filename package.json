@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "description": "Frontend-only UI prototype for Make My Perfume. No backend, payments or real orders.",
+  "description": "Make My Perfume production storefront, bespoke perfume customizer, Razorpay/UPI checkout, GST invoicing, and Supabase admin platform.",
   "engines": {
     "node": ">=24.15.0"
   },
@@ -17,6 +17,7 @@
     "test:e2e": "playwright test",
     "derive:brand": "node scripts/derive-brand.mjs",
     "derive:crops": "node scripts/derive-crops.mjs",
+    "derive:products": "node scripts/derive-product-images.mjs",
     "check:supabase": "node scripts/check-supabase.mjs"
   },
   "dependencies": {

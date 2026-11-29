@@ -7,6 +7,7 @@ import {
   generateInvoicePdfBlob,
   generateInvoicePdfBytes,
   parseInvoiceHtml,
+  type GstTaxConfig,
   type InvoiceData,
 } from './pdf';
 
@@ -15,6 +16,7 @@ export {
   generateInvoicePdfBlob,
   generateInvoicePdfBytes,
   parseInvoiceHtml,
+  type GstTaxConfig,
   type InvoiceData,
 };
 
@@ -31,13 +33,27 @@ export function downloadInvoiceHtml(invoiceNumber: string, html: string): void {
 }
 
 export function printInvoiceHtml(html: string): void {
-  const win = window.open('', '_blank', 'width=760,height=900');
-  if (!win) return;
-  win.document.open();
-  win.document.write(html);
-  win.document.close();
-  win.focus();
-  window.setTimeout(() => win.print(), 250);
+  if (typeof document === 'undefined') return;
+  const iframe = document.createElement('iframe');
+  iframe.setAttribute('sandbox', 'allow-modals');
+  iframe.setAttribute('aria-hidden', 'true');
+  iframe.style.position = 'fixed';
+  iframe.style.right = '0';
+  iframe.style.bottom = '0';
+  iframe.style.width = '0';
+  iframe.style.height = '0';
+  iframe.style.border = '0';
+  iframe.onload = () => {
+    try {
+      iframe.contentWindow?.focus();
+      iframe.contentWindow?.print();
+    } catch {
+      // Ignore sandbox print rejection in headless environments
+    }
+    window.setTimeout(() => iframe.remove(), 2000);
+  };
+  iframe.srcdoc = html;
+  document.body.appendChild(iframe);
 }
 
 

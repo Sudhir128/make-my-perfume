@@ -14,10 +14,15 @@ import {
   Sparkles,
   Tag as TagIcon,
   Trash2,
+  Truck,
   Upload,
+  X,
 } from 'lucide-react';
 import {
   adminAddAdmin,
+  adminApproveProductImages,
+  adminBatchPublishProducts,
+  adminCreateShiprocketShipment,
   adminDeleteCategory,
   adminDeleteFragranceType,
   adminDeleteProduct,
@@ -34,7 +39,9 @@ import {
   adminSaveFragranceType,
   adminSaveProduct,
   adminSaveSale,
+  adminUpdateCustomOrderShipping,
   adminUpdateOrder,
+  adminUpdateOrderShipping,
   adminUpdatePersonalisedOrder,
   claimInitialAdmin,
   getAdminStatus,
@@ -50,6 +57,14 @@ import {
   type AdminStatus,
   type AdminVariant,
 } from '../data/admin';
+import { getSupabaseConfig } from '../lib/supabaseConfig';
+import {
+  COURIERS,
+  buildTrackingUrl,
+  detectCourier,
+  formatShippingStatus,
+  type ShippingStatus,
+} from '../lib/logistics';
 import { getProducts, type AvailabilityStatus } from '../data/catalog';
 import { fetchCustomPerfumeSizes, type CustomBottleSizeOption } from '../data/customPerfume';
 import { enrichShowcaseProduct } from '../data/showcase';
@@ -181,6 +196,47 @@ const splitNotes = (s: string) =>
 
 const toggleArr = (arr: string[], v: string) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
 
+interface FulfillmentState {
+  isOpen: boolean;
+  orderType: 'standard' | 'personalised';
+  orderId: string;
+  orderNumber: string;
+  customerName: string;
+  customerEmail?: string;
+  customerPhone?: string;
+  shippingAddress?: string;
+  city?: string;
+  state?: string;
+  pincode?: string;
+  paymentMethod?: string;
+  subtotalInr?: number;
+  items?: Array<{ product_name: string; quantity: number; unit_price_inr: number; variant_sku?: string }>;
+  destination: string;
+  courierName: string;
+  trackingNumber: string;
+  trackingUrl: string;
+  shippingStatus: ShippingStatus;
+  estimatedDeliveryAt: string;
+  notes: string;
+  submitting: boolean;
+}
+
+const EMPTY_FULFILLMENT: FulfillmentState = {
+  isOpen: false,
+  orderType: 'standard',
+  orderId: '',
+  orderNumber: '',
+  customerName: '',
+  destination: '',
+  courierName: 'Shiprocket',
+  trackingNumber: '',
+  trackingUrl: '',
+  shippingStatus: 'unfulfilled',
+  estimatedDeliveryAt: '',
+  notes: '',
+  submitting: false,
+};
+
 export default function Admin() {
   const show = useToast((s) => s.show);
   const [status, setStatus] = useState<AdminStatus | null>(null);
@@ -192,6 +248,9 @@ export default function Admin() {
   const [password, setPassword] = useState('');
   const [authError, setAuthError] = useState<string | null>(null);
   const [authBusy, setAuthBusy] = useState(false);
+
+  // Fulfillment & Tracking Modal State
+  const [fulfillment, setFulfillment] = useState<FulfillmentState>(EMPTY_FULFILLMENT);
 
   const [tab, setTab] = useState<Tab>('products');
   const [loadingData, setLoadingData] = useState(false);
@@ -205,9 +264,24 @@ export default function Admin() {
   const [logs, setLogs] = useState<ActivityLogRow[]>([]);
   const [admins, setAdmins] = useState<Array<{ id: string; email: string; role: string; is_active: boolean }>>([]);
 
-  // Products list search & filter
+  // Products list search, filter & Phase 4 batch publishing
   const [prodFilter, setProdFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [prodPage, setProdPage] = useState(1);
+  const [selectedProdIds, setSelectedProdIds] = useState<string[]>([]);
+  const [batchBusy, setBatchBusy] = useState(false);
+  const [shiprocketEnabled, setShiprocketEnabled] = useState(false);
+  const [creatingShiprocket, setCreatingShiprocket] = useState(false);
+
+  useEffect(() => {
+    setProdPage(1);
+  }, [prodFilter, statusFilter]);
+
+  useEffect(() => {
+    getSupabaseConfig()
+      .then((cfg) => setShiprocketEnabled(Boolean(cfg.shiprocketEnabled)))
+      .catch(() => {});
+  }, []);
 
   // Product & Sale editor
   const [editor, setEditor] = useState<ProductEditorState>(EMPTY_EDITOR);
@@ -241,6 +315,190 @@ export default function Admin() {
 
   // Activity filter
   const [logActor, setLogActor] = useState<string>('all');
+
+  // Orders filter & Email Outbox recovery
+  const [orderSearch, setOrderSearch] = useState('');
+  const [orderEmailFilter, setOrderEmailFilter] = useState<'all' | 'attention' | 'sent' | 'failed' | 'queued_no_provider'>('all');
+  const [retryingEmails, setRetryingEmails] = useState(false);
+
+  const openFulfillmentModal = (
+    type: 'standard' | 'personalised',
+    order: AdminOrder | AdminPersonalisedOrder,
+  ) => {
+    const isStd = type === 'standard';
+    const stdOrder = isStd ? (order as AdminOrder) : null;
+    const customOrder = !isStd ? (order as AdminPersonalisedOrder) : null;
+
+    const orderId = isStd ? stdOrder!.id : customOrder!.id;
+    const orderNumber = isStd
+      ? stdOrder!.order_number
+      : (customOrder!.order_number || customOrder!.request_ref);
+    const customerName = isStd ? stdOrder!.customer_name : customOrder!.full_name;
+    const destination = isStd
+      ? [stdOrder!.city, stdOrder!.state, stdOrder!.pincode].filter(Boolean).join(', ')
+      : [customOrder!.city, customOrder!.state, customOrder!.pincode].filter(Boolean).join(', ');
+
+    const currentCourier = order.courier_name || 'Shiprocket';
+    const currentTracking = order.tracking_number || '';
+    const currentUrl = order.tracking_url || (currentTracking ? buildTrackingUrl(currentCourier, currentTracking) : '');
+    const currentStatus = ((order.shipping_status as ShippingStatus) || 'unfulfilled');
+
+    let currentEta = '';
+    if (order.estimated_delivery_at) {
+      try {
+        currentEta = new Date(order.estimated_delivery_at).toISOString().slice(0, 10);
+      } catch {
+        currentEta = order.estimated_delivery_at.slice(0, 10);
+      }
+    } else {
+      const d = new Date();
+      d.setDate(d.getDate() + 4);
+      currentEta = d.toISOString().slice(0, 10);
+    }
+
+    setFulfillment({
+      isOpen: true,
+      orderType: type,
+      orderId,
+      orderNumber,
+      customerName,
+      customerEmail: isStd ? stdOrder!.customer_email : customOrder!.email ?? '',
+      customerPhone: isStd ? stdOrder!.customer_phone : customOrder!.mobile_number ?? '',
+      shippingAddress: isStd ? stdOrder!.shipping_address : customOrder!.shipping_address ?? '',
+      city: isStd ? stdOrder!.city : customOrder!.city ?? '',
+      state: isStd ? stdOrder!.state : customOrder!.state ?? '',
+      pincode: isStd ? stdOrder!.pincode : customOrder!.pincode ?? '',
+      paymentMethod: isStd ? stdOrder!.payment_method : customOrder!.payment_method ?? 'cod',
+      subtotalInr: isStd ? Number(stdOrder!.subtotal_inr) : Number(customOrder!.quoted_price_inr || 1290),
+      items: isStd
+        ? stdOrder!.items.map((it) => ({
+            product_name: it.product_name,
+            quantity: it.quantity,
+            unit_price_inr: Number(it.unit_price_inr),
+          }))
+        : [
+            {
+              product_name: `Personalised Perfume (${customOrder!.bottle_size_ml}ml)`,
+              quantity: 1,
+              unit_price_inr: Number(customOrder!.quoted_price_inr || 1290),
+            },
+          ],
+      destination,
+      courierName: currentCourier,
+      trackingNumber: currentTracking,
+      trackingUrl: currentUrl,
+      shippingStatus: currentStatus,
+      estimatedDeliveryAt: currentEta,
+      notes: '',
+      submitting: false,
+    });
+  };
+
+  const handleCreateShiprocketAwb = async () => {
+    setCreatingShiprocket(true);
+    try {
+      const res = await adminCreateShiprocketShipment({
+        orderId: fulfillment.orderType === 'standard' ? fulfillment.orderId : undefined,
+        orderNumber: fulfillment.orderNumber,
+        customerName: fulfillment.customerName,
+        customerEmail: fulfillment.customerEmail,
+        customerPhone: fulfillment.customerPhone || '9999999999',
+        shippingAddress: fulfillment.shippingAddress || 'Atelier Dispatch',
+        city: fulfillment.city || 'Chennai',
+        state: fulfillment.state || 'Tamil Nadu',
+        pincode: fulfillment.pincode || '600001',
+        paymentMethod: fulfillment.paymentMethod,
+        subtotalInr: fulfillment.subtotalInr,
+        items: fulfillment.items,
+      });
+      setFulfillment((prev) => ({
+        ...prev,
+        courierName: res.courierName || 'Shiprocket',
+        trackingNumber: res.awbCode || prev.trackingNumber,
+        trackingUrl: res.trackingUrl || prev.trackingUrl,
+        shippingStatus: 'label_created',
+      }));
+      show(
+        res.awbCode
+          ? `Shiprocket AWB created: ${res.awbCode}`
+          : 'Shiprocket order created; assign a courier AWB in your Shiprocket panel to finish tracking.',
+      );
+    } catch (err) {
+      show(err instanceof Error ? err.message : 'Shiprocket API dispatch unavailable.');
+    } finally {
+      setCreatingShiprocket(false);
+    }
+  };
+
+  const handleCourierChange = (courierName: string) => {
+    const nextUrl = fulfillment.trackingNumber
+      ? buildTrackingUrl(courierName, fulfillment.trackingNumber)
+      : '';
+    setFulfillment((prev) => ({
+      ...prev,
+      courierName,
+      trackingUrl: nextUrl || prev.trackingUrl,
+    }));
+  };
+
+  const handleTrackingNumberChange = (rawNumber: string) => {
+    const cleanNumber = rawNumber.trim();
+    let courierToUse = fulfillment.courierName;
+    const detected = detectCourier(cleanNumber);
+    if (detected) {
+      const courierObj = COURIERS.find((c) => c.code === detected);
+      if (courierObj) {
+        courierToUse = courierObj.name;
+      }
+    }
+    const nextUrl = cleanNumber ? buildTrackingUrl(courierToUse, cleanNumber) : '';
+    setFulfillment((prev) => ({
+      ...prev,
+      courierName: courierToUse,
+      trackingNumber: rawNumber,
+      trackingUrl: nextUrl || prev.trackingUrl,
+      shippingStatus: prev.shippingStatus === 'unfulfilled' && cleanNumber ? 'in_transit' : prev.shippingStatus,
+    }));
+  };
+
+  const handleSaveFulfillment = async (e: FormEvent) => {
+    e.preventDefault();
+    setFulfillment((prev) => ({ ...prev, submitting: true }));
+    try {
+      const etaIso = fulfillment.estimatedDeliveryAt
+        ? new Date(`${fulfillment.estimatedDeliveryAt}T18:00:00Z`).toISOString()
+        : undefined;
+
+      if (fulfillment.orderType === 'standard') {
+        await adminUpdateOrderShipping({
+          orderId: fulfillment.orderId,
+          courierName: fulfillment.courierName,
+          trackingNumber: fulfillment.trackingNumber,
+          trackingUrl: fulfillment.trackingUrl || undefined,
+          shippingStatus: fulfillment.shippingStatus,
+          estimatedDeliveryAt: etaIso,
+          notes: fulfillment.notes || undefined,
+        });
+      } else {
+        await adminUpdateCustomOrderShipping({
+          requestId: fulfillment.orderId,
+          courierName: fulfillment.courierName,
+          trackingNumber: fulfillment.trackingNumber,
+          trackingUrl: fulfillment.trackingUrl || undefined,
+          shippingStatus: fulfillment.shippingStatus,
+          estimatedDeliveryAt: etaIso,
+          notes: fulfillment.notes || undefined,
+        });
+      }
+
+      show(`Logistics fulfillment updated for ${fulfillment.orderNumber}.`);
+      setFulfillment(EMPTY_FULFILLMENT);
+      await refreshWorkspace();
+    } catch (err) {
+      show(err instanceof Error ? err.message : 'Failed to update shipping fulfillment.');
+      setFulfillment((prev) => ({ ...prev, submitting: false }));
+    }
+  };
 
   const refreshStatus = useCallback(async () => {
     setLoadingAuth(true);
@@ -439,12 +697,73 @@ export default function Admin() {
     });
   }, [products, prodFilter, statusFilter]);
 
+  const ADMIN_PAGE_SIZE = 25;
+  const totalProdPages = Math.max(1, Math.ceil(filteredProducts.length / ADMIN_PAGE_SIZE));
+  const safeProdPage = Math.min(prodPage, totalProdPages);
+  const pagedProducts = useMemo(
+    () => filteredProducts.slice((safeProdPage - 1) * ADMIN_PAGE_SIZE, safeProdPage * ADMIN_PAGE_SIZE),
+    [filteredProducts, safeProdPage],
+  );
+
   const metrics = useMemo(() => {
     const published = products.filter((p) => p.status === 'published').length;
     const onSale = products.filter((p) => p.variants?.some((v) => v.compare_at_inr && v.compare_at_inr > v.price_inr)).length;
     const revenue = orders.filter((o) => o.order_status !== 'cancelled').reduce((s, o) => s + Number(o.total_inr), 0);
     return { totalProducts: products.length, published, onSale, totalOrders: orders.length, revenue };
   }, [products, orders]);
+
+  const pendingEmailOrders = useMemo(
+    () => orders.filter((o) => Boolean(o.invoice_html) && o.email_status !== 'sent'),
+    [orders],
+  );
+
+  const pendingCustomEmails = useMemo(
+    () => customOrders.filter((co) => Boolean(co.order_id && co.invoice_html && co.email) && (co.email_status ?? 'pending') !== 'sent'),
+    [customOrders],
+  );
+
+  const filteredOrders = useMemo(() => {
+    const q = orderSearch.trim().toLowerCase();
+    return orders.filter((o) => {
+      if (orderEmailFilter === 'attention' && o.email_status === 'sent') return false;
+      if (orderEmailFilter !== 'all' && orderEmailFilter !== 'attention' && o.email_status !== orderEmailFilter) return false;
+      if (!q) return true;
+      return (
+        o.order_number.toLowerCase().includes(q) ||
+        o.invoice_number.toLowerCase().includes(q) ||
+        o.customer_name.toLowerCase().includes(q) ||
+        o.customer_email.toLowerCase().includes(q) ||
+        (o.tracking_number ?? '').toLowerCase().includes(q)
+      );
+    });
+  }, [orders, orderSearch, orderEmailFilter]);
+
+  const handleRetryPendingEmails = async (mode: 'standard' | 'personalised') => {
+    const queue = mode === 'standard' ? pendingEmailOrders : pendingCustomEmails;
+    if (queue.length === 0) return;
+    setRetryingEmails(true);
+    let sentCount = 0;
+    let unconfirmedCount = 0;
+    try {
+      for (const entry of queue) {
+        const res = mode === 'standard'
+          ? await adminResendInvoice(entry as AdminOrder)
+          : await adminResendPersonalisedInvoice(entry as AdminPersonalisedOrder);
+        if (res.dispatched) sentCount += 1;
+        else unconfirmedCount += 1;
+      }
+      show(
+        unconfirmedCount === 0
+          ? `Dispatched ${sentCount} pending invoice email(s).`
+          : `Dispatched ${sentCount} invoice(s); ${unconfirmedCount} still queued or failed.`,
+      );
+      await refreshWorkspace();
+    } catch (err) {
+      show(err instanceof Error ? err.message : 'Batch email retry failed.');
+    } finally {
+      setRetryingEmails(false);
+    }
+  };
 
   const handleConfirmSignOut = async () => {
     const prevEmail = status?.email ?? '';
@@ -542,7 +861,11 @@ export default function Admin() {
               </p>
               {!status.has_any_admin ? (
                 <>
-                  <p className={styles.muted}>No owner admin exists in Supabase yet. Claim initial owner access to manage products, sales, categories, orders, and logs.</p>
+                  <p className={styles.muted}>
+                    {status.initial_admin_locked
+                      ? 'No owner admin exists yet. Claim is restricted to the designated owner email configured in app settings.'
+                      : 'No owner admin exists in Supabase yet. Claim initial owner access to manage products, sales, categories, orders, and logs.'}
+                  </p>
                   <Button onClick={handleClaimAdmin} disabled={authBusy}>
                     <ShieldCheck size={16} aria-hidden="true" />
                     {authBusy ? 'Activating...' : 'Claim Initial Admin Access'}
@@ -641,7 +964,7 @@ export default function Admin() {
         <div className={styles.kpi}>
           <span>Orders &amp; Revenue</span>
           <strong className="tabular">{metrics.totalOrders} &middot; {formatINR(metrics.revenue)}</strong>
-          <small>COD &amp; UPI placed</small>
+          <small>COD, UPI &amp; Razorpay</small>
         </div>
       </div>
 
@@ -693,10 +1016,89 @@ export default function Admin() {
             )}
           </div>
 
+          {filteredProducts.length > 0 && (
+            <div className={styles.batchBar}>
+              <span className={styles.paginationInfo}>
+                {selectedProdIds.length === 0
+                  ? 'Select products below for controlled batch image verification & publishing'
+                  : `${selectedProdIds.length} product(s) selected`}
+              </span>
+              <div className={styles.rowBtns}>
+                <button
+                  type="button"
+                  className={styles.linkBtn}
+                  onClick={() => setSelectedProdIds(pagedProducts.map((p) => p.id))}
+                >
+                  Select Page ({pagedProducts.length})
+                </button>
+                {selectedProdIds.length > 0 && (
+                  <>
+                    <button type="button" className={styles.linkBtn} onClick={() => setSelectedProdIds([])}>
+                      Clear
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.linkBtn}
+                      disabled={batchBusy}
+                      onClick={async () => {
+                        setBatchBusy(true);
+                        try {
+                          const res = await adminApproveProductImages(selectedProdIds);
+                          show(`Verified ${res.verified_count} image(s).`);
+                          await refreshWorkspace();
+                        } catch (err) {
+                          show(err instanceof Error ? err.message : 'Image verification failed.');
+                        } finally {
+                          setBatchBusy(false);
+                        }
+                      }}
+                    >
+                      Verify Images
+                    </button>
+                    <Button
+                      small
+                      disabled={batchBusy}
+                      onClick={async () => {
+                        setBatchBusy(true);
+                        try {
+                          const res = await adminBatchPublishProducts(selectedProdIds, true, true);
+                          show(`Published ${res.published_count} product(s) (${res.skipped_count} skipped).`);
+                          setSelectedProdIds([]);
+                          await refreshWorkspace();
+                        } catch (err) {
+                          show(err instanceof Error ? err.message : 'Batch publish failed.');
+                        } finally {
+                          setBatchBusy(false);
+                        }
+                      }}
+                    >
+                      {batchBusy ? 'Publishing...' : `Publish Selected (${selectedProdIds.length})`}
+                    </Button>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
+
           <div className={styles.tableWrap}>
             <table className={styles.table}>
               <thead>
                 <tr>
+                  <th>
+                    <input
+                      type="checkbox"
+                      aria-label="Select all products on page"
+                      checked={pagedProducts.length > 0 && pagedProducts.every((p) => selectedProdIds.includes(p.id))}
+                      onChange={(e) => {
+                        if (e.target.checked) {
+                          setSelectedProdIds([...new Set([...selectedProdIds, ...pagedProducts.map((p) => p.id)])]);
+                        } else {
+                          const pageSet = new Set(pagedProducts.map((p) => p.id));
+                          setSelectedProdIds(selectedProdIds.filter((id) => !pageSet.has(id)));
+                        }
+                      }}
+                    />
+                  </th>
                   <th>Perfume</th>
                   <th>Status</th>
                   <th>Price &amp; Sale</th>
@@ -706,11 +1108,19 @@ export default function Admin() {
                 </tr>
               </thead>
               <tbody>
-                {filteredProducts.map((p) => {
+                {pagedProducts.map((p) => {
                   const lead = p.variants?.[0];
                   const hasSale = lead && lead.compare_at_inr && lead.compare_at_inr > lead.price_inr;
                   return (
                     <tr key={p.id}>
+                      <td>
+                        <input
+                          type="checkbox"
+                          aria-label={`Select ${p.title || p.source_title || p.product_key}`}
+                          checked={selectedProdIds.includes(p.id)}
+                          onChange={() => setSelectedProdIds((prev) => toggleArr(prev, p.id))}
+                        />
+                      </td>
                       <td>
                         <strong>{p.title || p.source_title || p.product_key}</strong>
                         <div className={styles.sub}>{p.slug ? `/product/${p.slug}` : 'No public slug (draft)'}</div>
@@ -719,7 +1129,10 @@ export default function Admin() {
                         <span className={styles.pill} data-status={p.status}>
                           {p.status}
                         </span>
-                        <div className={styles.sub}>{p.availability.replace(/_/g, ' ')}</div>
+                        <div className={styles.sub}>
+                          {p.availability.replace(/_/g, ' ')}
+                          {p.primary_image ? ` · img:${p.primary_image.verification_status}` : ''}
+                        </div>
                       </td>
                       <td>
                         {lead ? (
@@ -805,6 +1218,35 @@ export default function Admin() {
               </tbody>
             </table>
           </div>
+          {filteredProducts.length > ADMIN_PAGE_SIZE && (
+            <div className={styles.paginationRow}>
+              <span className={styles.paginationInfo}>
+                Showing {(safeProdPage - 1) * ADMIN_PAGE_SIZE + 1}–
+                {Math.min(safeProdPage * ADMIN_PAGE_SIZE, filteredProducts.length)} of {filteredProducts.length} products
+              </span>
+              <div className={styles.rowBtns}>
+                <button
+                  type="button"
+                  className={styles.linkBtn}
+                  disabled={safeProdPage <= 1}
+                  onClick={() => setProdPage((p) => Math.max(1, p - 1))}
+                >
+                  Previous
+                </button>
+                <span className={styles.paginationInfo}>
+                  Page {safeProdPage} of {totalProdPages}
+                </span>
+                <button
+                  type="button"
+                  className={styles.linkBtn}
+                  disabled={safeProdPage >= totalProdPages}
+                  onClick={() => setProdPage((p) => Math.min(totalProdPages, p + 1))}
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          )}
         </section>
       )}
 
@@ -1248,8 +1690,46 @@ export default function Admin() {
       {/* ── TAB 4: ORDERS & INVOICE EMAIL MANAGER ───────────────────────── */}
       {tab === 'orders' && (
         <section className={styles.panel}>
-          {orders.length === 0 ? (
-            <p className={styles.muted}>No customer orders have been placed yet.</p>
+          <div className={styles.panelHead}>
+            <div className={styles.filtersRow}>
+              <input
+                type="search"
+                aria-label="Search orders"
+                placeholder="Search order #, customer, email or AWB..."
+                value={orderSearch}
+                onChange={(e) => setOrderSearch(e.target.value)}
+                className={styles.searchInput}
+              />
+              <select
+                aria-label="Filter orders by email status"
+                value={orderEmailFilter}
+                onChange={(e) => setOrderEmailFilter(e.target.value as typeof orderEmailFilter)}
+                className={styles.selectInput}
+              >
+                <option value="all">All email statuses</option>
+                <option value="attention">Needs attention ({pendingEmailOrders.length})</option>
+                <option value="sent">Sent</option>
+                <option value="failed">Failed</option>
+                <option value="queued_no_provider">Queued (no provider)</option>
+              </select>
+            </div>
+            {pendingEmailOrders.length > 0 && (
+              <Button
+                variant="ghost"
+                small
+                disabled={retryingEmails}
+                onClick={() => void handleRetryPendingEmails('standard')}
+              >
+                <Mail size={14} aria-hidden="true" />
+                {retryingEmails ? 'Retrying...' : `Retry Unsent Emails (${pendingEmailOrders.length})`}
+              </Button>
+            )}
+          </div>
+
+          {filteredOrders.length === 0 ? (
+            <p className={styles.muted}>
+              {orders.length === 0 ? 'No customer orders have been placed yet.' : 'No orders match your current search or email filter.'}
+            </p>
           ) : (
             <div className={styles.tableWrap}>
               <table className={styles.table}>
@@ -1259,12 +1739,12 @@ export default function Admin() {
                     <th>Customer</th>
                     <th>Items &amp; Total</th>
                     <th>Payment</th>
-                    <th>Fulfillment Status</th>
+                    <th>Fulfillment &amp; Tracking</th>
                     <th>Invoice &amp; Mail</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {orders.map((o) => (
+                  {filteredOrders.map((o) => (
                     <tr key={o.id}>
                       <td>
                         <strong>{o.order_number}</strong>
@@ -1303,26 +1783,73 @@ export default function Admin() {
                         </select>
                       </td>
                       <td>
-                        <select
-                          aria-label={`Order status for ${o.order_number}`}
-                          value={o.order_status}
-                          onChange={async (e) => {
-                            await adminUpdateOrder(o.id, e.target.value, o.payment_status);
-                            show('Order status updated.');
-                            await refreshWorkspace();
-                          }}
-                          className={styles.inlineSelect}
-                        >
-                          <option value="placed">Placed</option>
-                          <option value="confirmed">Confirmed</option>
-                          <option value="packed">Packed</option>
-                          <option value="shipped">Shipped</option>
-                          <option value="delivered">Delivered</option>
-                          <option value="cancelled">Cancelled</option>
-                        </select>
+                        <div className={styles.fulfillmentCell}>
+                          <select
+                            aria-label={`Order status for ${o.order_number}`}
+                            value={o.order_status}
+                            onChange={async (e) => {
+                              await adminUpdateOrder(o.id, e.target.value, o.payment_status);
+                              show('Order status updated.');
+                              await refreshWorkspace();
+                            }}
+                            className={styles.inlineSelect}
+                          >
+                            <option value="placed">Placed</option>
+                            <option value="confirmed">Confirmed</option>
+                            <option value="packed">Packed</option>
+                            <option value="shipped">Shipped</option>
+                            <option value="delivered">Delivered</option>
+                            <option value="cancelled">Cancelled</option>
+                          </select>
+
+                          <div className={styles.trackingBadgeRow}>
+                            <span
+                              className={styles.shippingBadge}
+                              data-shipping={o.shipping_status || 'unfulfilled'}
+                            >
+                              {formatShippingStatus(o.shipping_status || 'unfulfilled').label}
+                            </span>
+                          </div>
+
+                          {o.tracking_number && (
+                            <div className={styles.trackingInfoLine}>
+                              <span className={styles.courierTag}>{o.courier_name || 'Carrier'}:</span>
+                              <span className={styles.trackingNum} title={o.tracking_number}>
+                                {o.tracking_number}
+                              </span>
+                              {o.tracking_url && (
+                                <a
+                                  href={o.tracking_url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className={styles.trackLinkBtn}
+                                  title="Open carrier tracking link"
+                                  aria-label={`Track order ${o.order_number} on carrier website`}
+                                >
+                                  <ExternalLink size={12} aria-hidden="true" />
+                                </a>
+                              )}
+                            </div>
+                          )}
+
+                          <button
+                            type="button"
+                            className={styles.fulfillmentTriggerBtn}
+                            disabled={o.order_status === 'cancelled'}
+                            onClick={() => openFulfillmentModal('standard', o)}
+                          >
+                            <Truck size={13} aria-hidden="true" />
+                            <span>{o.tracking_number ? 'Update Tracking' : 'Dispatch & Track'}</span>
+                          </button>
+                        </div>
                       </td>
                       <td>
                         <div className={styles.sub}>Email: {o.email_status}</div>
+                        {o.email_error && o.email_status !== 'sent' && (
+                          <div className={styles.sub} title={o.email_error}>
+                            Note: {o.email_error.slice(0, 48)}
+                          </div>
+                        )}
                         <div className={styles.rowBtns}>
                           {o.invoice_html && (
                             <>
@@ -1447,7 +1974,20 @@ export default function Admin() {
             </table>
           </div>
 
-          <h2 style={{ marginTop: '1rem' }}>Personalised Perfume Orders ({customOrders.length})</h2>
+          <div className={styles.panelHead} style={{ marginTop: '1rem' }}>
+            <h2>Personalised Perfume Orders ({customOrders.length})</h2>
+            {pendingCustomEmails.length > 0 && (
+              <Button
+                variant="ghost"
+                small
+                disabled={retryingEmails}
+                onClick={() => void handleRetryPendingEmails('personalised')}
+              >
+                <Mail size={14} aria-hidden="true" />
+                {retryingEmails ? 'Retrying...' : `Retry Unsent Emails (${pendingCustomEmails.length})`}
+              </Button>
+            )}
+          </div>
           {customOrders.length === 0 ? (
             <p className={styles.muted}>No personalised perfume orders submitted yet.</p>
           ) : (
@@ -1459,6 +1999,7 @@ export default function Admin() {
                     <th>Customer</th>
                     <th>Blend Preferences</th>
                     <th>Quote (₹) &amp; Statuses</th>
+                    <th>Fulfillment &amp; Tracking</th>
                     <th>Invoice &amp; Mail</th>
                   </tr>
                 </thead>
@@ -1594,6 +2135,48 @@ export default function Admin() {
                         </select>
                       </td>
                       <td>
+                        <div className={styles.fulfillmentCell}>
+                          <div className={styles.trackingBadgeRow}>
+                            <span
+                              className={styles.shippingBadge}
+                              data-shipping={co.shipping_status || 'unfulfilled'}
+                            >
+                              {formatShippingStatus(co.shipping_status || 'unfulfilled').label}
+                            </span>
+                          </div>
+
+                          {co.tracking_number && (
+                            <div className={styles.trackingInfoLine}>
+                              <span className={styles.courierTag}>{co.courier_name || 'Carrier'}:</span>
+                              <span className={styles.trackingNum} title={co.tracking_number}>
+                                {co.tracking_number}
+                              </span>
+                              {co.tracking_url && (
+                                <a
+                                  href={co.tracking_url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className={styles.trackLinkBtn}
+                                  title="Open carrier tracking link"
+                                  aria-label={`Track order ${co.order_number || co.request_ref} on carrier website`}
+                                >
+                                  <ExternalLink size={12} aria-hidden="true" />
+                                </a>
+                              )}
+                            </div>
+                          )}
+
+                          <button
+                            type="button"
+                            className={styles.fulfillmentTriggerBtn}
+                            onClick={() => openFulfillmentModal('personalised', co)}
+                          >
+                            <Truck size={13} aria-hidden="true" />
+                            <span>{co.tracking_number ? 'Update Tracking' : 'Dispatch & Track'}</span>
+                          </button>
+                        </div>
+                      </td>
+                      <td>
                         <div className={styles.sub}>Email: {co.email_status ?? 'pending'}</div>
                         <div className={styles.rowBtns}>
                           {co.invoice_html && (
@@ -1699,6 +2282,202 @@ export default function Admin() {
             ))}
           </ul>
         </section>
+      )}
+
+      {/* ── LOGISTICS FULFILLMENT & TRACKING MODAL ───────────────────────── */}
+      {fulfillment.isOpen && (
+        <div
+          className={styles.modalOverlay}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="fulfillment-modal-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setFulfillment(EMPTY_FULFILLMENT);
+            }
+          }}
+        >
+          <div className={styles.modalDialog}>
+            <div className={styles.modalHeader}>
+              <div>
+                <h3 id="fulfillment-modal-title" className={styles.modalTitle}>
+                  Fulfillment &amp; Tracking
+                </h3>
+                <p className={styles.sub}>
+                  {fulfillment.orderType === 'standard' ? 'Standard Order' : 'Bespoke Perfume Order'} &middot; {fulfillment.orderNumber}
+                </p>
+              </div>
+              <button
+                type="button"
+                className={styles.modalCloseBtn}
+                aria-label="Close fulfillment dialog"
+                onClick={() => setFulfillment(EMPTY_FULFILLMENT)}
+              >
+                <X size={16} aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className={styles.orderMetaBanner}>
+              <div>
+                <div className={styles.orderMetaTitle}>{fulfillment.customerName}</div>
+                {fulfillment.destination && (
+                  <div className={styles.orderMetaSub}>{fulfillment.destination}</div>
+                )}
+              </div>
+              <span
+                className={styles.shippingBadge}
+                data-shipping={fulfillment.shippingStatus}
+              >
+                {formatShippingStatus(fulfillment.shippingStatus).label}
+              </span>
+            </div>
+
+            <form className={styles.modalForm} onSubmit={handleSaveFulfillment}>
+              <div className={styles.grid2}>
+                <div className={styles.field}>
+                  <label htmlFor="f-courier">Logistics Carrier</label>
+                  <select
+                    id="f-courier"
+                    value={fulfillment.courierName}
+                    onChange={(e) => handleCourierChange(e.target.value)}
+                  >
+                    {COURIERS.map((c) => (
+                      <option key={c.code} value={c.name}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className={styles.field}>
+                  <label htmlFor="f-status">Shipping Status</label>
+                  <select
+                    id="f-status"
+                    value={fulfillment.shippingStatus}
+                    onChange={(e) =>
+                      setFulfillment((prev) => ({
+                        ...prev,
+                        shippingStatus: e.target.value as ShippingStatus,
+                      }))
+                    }
+                  >
+                    <option value="unfulfilled">Order Placed (Unfulfilled)</option>
+                    <option value="label_created">Label Created</option>
+                    <option value="in_transit">In Transit</option>
+                    <option value="out_for_delivery">Out for Delivery</option>
+                    <option value="delivered">Delivered</option>
+                    <option value="failed_attempt">Delivery Attempt Failed</option>
+                    <option value="rto">Returned to Origin (RTO)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className={styles.grid2}>
+                <div className={styles.field}>
+                  <label htmlFor="f-tracking">Tracking Number / AWB</label>
+                  <input
+                    id="f-tracking"
+                    placeholder="e.g. 1294819234 or EM123456789IN"
+                    value={fulfillment.trackingNumber}
+                    onChange={(e) => handleTrackingNumberChange(e.target.value)}
+                  />
+                </div>
+
+                <div className={styles.field}>
+                  <label htmlFor="f-eta">Estimated Delivery Date</label>
+                  <input
+                    id="f-eta"
+                    type="date"
+                    value={fulfillment.estimatedDeliveryAt}
+                    onChange={(e) =>
+                      setFulfillment((prev) => ({
+                        ...prev,
+                        estimatedDeliveryAt: e.target.value,
+                      }))
+                    }
+                  />
+                </div>
+              </div>
+
+              <div className={styles.field}>
+                <label htmlFor="f-url">Tracking URL (Auto-Generated / Carrier Link)</label>
+                <input
+                  id="f-url"
+                  type="url"
+                  placeholder="https://..."
+                  value={fulfillment.trackingUrl}
+                  onChange={(e) =>
+                    setFulfillment((prev) => ({
+                      ...prev,
+                      trackingUrl: e.target.value,
+                    }))
+                  }
+                />
+              </div>
+
+              <div className={styles.field}>
+                <label htmlFor="f-notes">Dispatch Notes / Remarks (Optional)</label>
+                <input
+                  id="f-notes"
+                  placeholder="e.g. Dispatched from atelier via priority express"
+                  value={fulfillment.notes}
+                  onChange={(e) =>
+                    setFulfillment((prev) => ({
+                      ...prev,
+                      notes: e.target.value,
+                    }))
+                  }
+                />
+              </div>
+
+              <div className={styles.modalActions}>
+                <div className={styles.rowBtns}>
+                  {shiprocketEnabled && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      small
+                      disabled={creatingShiprocket}
+                      onClick={() => void handleCreateShiprocketAwb()}
+                    >
+                      <Truck size={14} aria-hidden="true" />
+                      {creatingShiprocket ? 'Creating AWB...' : 'Auto-Create Shiprocket AWB'}
+                    </Button>
+                  )}
+                  {fulfillment.trackingUrl ? (
+                    <a
+                      href={fulfillment.trackingUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={styles.externalTrackBtn}
+                    >
+                      <ExternalLink size={14} aria-hidden="true" />
+                      Open Tracking Link
+                    </a>
+                  ) : null}
+                </div>
+                <div className={styles.modalActionsRight}>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    small
+                    onClick={() => setFulfillment(EMPTY_FULFILLMENT)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="submit"
+                    small
+                    disabled={fulfillment.submitting}
+                  >
+                    <PackageCheck size={14} aria-hidden="true" />
+                    {fulfillment.submitting ? 'Saving...' : 'Save & Dispatch'}
+                  </Button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
       )}
     </main>
   );

@@ -14,11 +14,13 @@ import {
   queryProducts,
   type SortKey,
 } from '../data/repository';
-import { ButtonLink } from '../components/Button';
+import { Button, ButtonLink } from '../components/Button';
 import { FilterDrawer, type ActiveFilters } from '../components/FilterDrawer';
 import { NoteGlyph } from '../components/NoteGlyph';
 import { ProductCard } from '../components/ProductCard';
 import styles from './Collection.module.css';
+
+const COLLECTION_PAGE_SIZE = 24;
 
 export async function loader() {
   const [{ products }, families, categories, fragranceTypes, sizes] = await Promise.all([
@@ -63,6 +65,14 @@ export default function Collection() {
   };
   const [params, setParams] = useSearchParams();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(COLLECTION_PAGE_SIZE);
+  const paramsKey = params.toString();
+  const [prevParamsKey, setPrevParamsKey] = useState(paramsKey);
+
+  if (prevParamsKey !== paramsKey) {
+    setPrevParamsKey(paramsKey);
+    setVisibleCount(COLLECTION_PAGE_SIZE);
+  }
 
   const audienceParam = params.get('audience');
   const typeParam = params.get('type');
@@ -324,18 +334,33 @@ export default function Collection() {
       )}
 
       <p className={styles.count} role="status">
-        {results.length} {results.length === 1 ? 'fragrance' : 'fragrances'}
+        {results.length > visibleCount ? (
+          <>Showing {Math.min(visibleCount, results.length)} of {results.length} fragrances</>
+        ) : (
+          <>
+            {results.length} {results.length === 1 ? 'fragrance' : 'fragrances'}
+          </>
+        )}
         {q && <> for “{q}”</>}
       </p>
 
       {results.length > 0 ? (
-        <ul className={styles.grid}>
-          {results.map((p) => (
-            <li key={p.slug}>
-              <ProductCard product={p} headingLevel="h2" />
-            </li>
-          ))}
-        </ul>
+        <>
+          <ul className={styles.grid}>
+            {results.slice(0, visibleCount).map((p) => (
+              <li key={p.slug}>
+                <ProductCard product={p} headingLevel="h2" />
+              </li>
+            ))}
+          </ul>
+          {visibleCount < results.length && (
+            <div className={styles.moreWrap}>
+              <Button variant="ghost" onClick={() => setVisibleCount((c) => c + COLLECTION_PAGE_SIZE)}>
+                Show more ({Math.min(COLLECTION_PAGE_SIZE, results.length - visibleCount)} more of {results.length - visibleCount} remaining)
+              </Button>
+            </div>
+          )}
+        </>
       ) : (
         <div className={styles.empty}>
           <h2 className={styles.emptyTitle}>

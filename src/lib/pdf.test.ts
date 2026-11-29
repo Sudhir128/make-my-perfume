@@ -118,4 +118,50 @@ describe('Atelier Vector PDF Engine', () => {
     expect(text.includes('Gift Packaging')).toBe(true);
     expect(text.includes('BESPOKE FRAGRANCE SPECIFICATION')).toBe(true);
   });
+
+  it('renders intra-state CGST + SGST breakdown when seller GSTIN state matches customer state', () => {
+    const bytes = generateInvoicePdfBytes(SAMPLE_CATALOG_HTML, undefined, {
+      sellerLegalName: 'Make My Perfume LLP',
+      sellerGstin: '33AAAAA0000A1Z5',
+      sellerAddress: '12 Atelier Lane, Chennai',
+      hsnCode: '33030010',
+      gstRatePct: 18,
+    });
+    const text = new TextDecoder('utf-8').decode(bytes);
+
+    expect(text.includes('Make My Perfume LLP')).toBe(true);
+    expect(text.includes('33AAAAA0000A1Z5')).toBe(true);
+    expect(text.includes('33030010')).toBe(true);
+    expect(text.includes('Taxable Value:')).toBe(true);
+    expect(text.includes('CGST \\(9%\\):')).toBe(true);
+    expect(text.includes('SGST \\(9%\\):')).toBe(true);
+    expect(text.includes('IGST')).toBe(false);
+  });
+
+  it('renders inter-state IGST breakdown when seller GSTIN state differs from customer state', () => {
+    const bytes = generateInvoicePdfBytes(SAMPLE_CATALOG_HTML, undefined, {
+      sellerLegalName: 'Make My Perfume LLP',
+      sellerGstin: '27AAAAA0000A1Z5',
+      hsnCode: '33030010',
+      gstRatePct: 18,
+    });
+    const text = new TextDecoder('utf-8').decode(bytes);
+
+    expect(text.includes('27AAAAA0000A1Z5')).toBe(true);
+    expect(text.includes('IGST \\(18%\\):')).toBe(true);
+    expect(text.includes('CGST')).toBe(false);
+  });
+
+  it('computes exact UTF-8 byte offsets in xref and parses Razorpay payment label', () => {
+    const rzpHtml = SAMPLE_CATALOG_HTML.replace('UPI (412890123456) (completed)', 'Online Payment (Razorpay) (paid)');
+    const parsed = parseInvoiceHtml(rzpHtml);
+    expect(parsed.paymentMethod).toContain('Razorpay');
+
+    const bytes = generateInvoicePdfBytes(rzpHtml);
+    const tail = new TextDecoder('utf-8').decode(bytes.slice(-120));
+    const startMatch = tail.match(/startxref\n(\d+)\n%%EOF/);
+    expect(startMatch).not.toBeNull();
+    const startXref = Number(startMatch![1]);
+    expect(new TextDecoder('utf-8').decode(bytes.slice(startXref, startXref + 4))).toBe('xref');
+  });
 });

@@ -48,4 +48,13 @@ describe('bag store', () => {
     expect(subtotal(lines)).toBe(1490 * 2 + 1750);
     expect(itemCount(lines)).toBe(3);
   });
+
+  it('keeps distinct line items when custom flacon personalisation is provided', () => {
+    useBag.getState().addProduct(amber, 1);
+    useBag.getState().addProduct(amber, 1, 'KAVIN M.');
+    const lines = useBag.getState().lines;
+    expect(lines).toHaveLength(2);
+    expect(lines[0]!.personalisation).toBeUndefined();
+    expect(lines[1]!.personalisation).toBe('KAVIN M.');
+  });
 });

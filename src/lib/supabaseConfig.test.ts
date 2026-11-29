@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
-import { getSupabaseConfig, resetCachedConfigForTesting } from './supabaseConfig';
+import { getCachedSupabaseConfig, getSupabaseConfig, resetCachedConfigForTesting } from './supabaseConfig';
 
 describe('supabaseConfig dynamic runtime loader', () => {
   beforeEach(() => {
@@ -16,6 +16,8 @@ describe('supabaseConfig dynamic runtime loader', () => {
     const mockConfig = {
       projectUrl: 'https://example.supabase.co',
       anonKey: 'example-anon-key',
+      sellerGstin: '33AAAAA0000A1Z5',
+      gstRatePct: 18,
     };
 
     const fetchMock = vi.fn().mockResolvedValue({
@@ -24,8 +26,10 @@ describe('supabaseConfig dynamic runtime loader', () => {
     });
     vi.stubGlobal('fetch', fetchMock);
 
+    expect(getCachedSupabaseConfig()).toBeNull();
     const config = await getSupabaseConfig();
     expect(config).toEqual(mockConfig);
+    expect(getCachedSupabaseConfig()).toEqual(mockConfig);
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
@@ -59,4 +63,3 @@ describe('supabaseConfig dynamic runtime loader', () => {
     await expect(getSupabaseConfig()).rejects.toThrow('Failed to fetch runtime config: 500');
   });
 });
-

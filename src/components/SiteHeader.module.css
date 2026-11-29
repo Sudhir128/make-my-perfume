@@ -4,6 +4,7 @@
   width: 100%;
   background: var(--c-noir);
   color: #ffffff;
+  --focus: var(--c-gold-on-noir);
   border-bottom: 1px solid var(--c-line-noir);
 }
 
@@ -229,6 +230,7 @@
   border: 0;
   background: var(--c-parchment);
   color: var(--c-ink-dark);
+  --focus: var(--c-ink-dark);
 }
 
 .sheet::backdrop {
@@ -301,6 +303,7 @@
   border-bottom: 1px solid var(--c-line-noir);
   box-shadow: var(--e1);
   color: #ffffff;
+  --focus: var(--c-gold-on-noir);
   transform: translateY(-100%);
   visibility: hidden;
   transition:

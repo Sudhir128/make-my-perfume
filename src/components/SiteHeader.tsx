@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link, NavLink, useLocation, useNavigate } from 'react-router';
+import { useEffect, useRef, useState } from 'react';
+import { Link, NavLink, useLocation } from 'react-router';
 import { Menu, Search, ShoppingBag, UserRound, X } from 'lucide-react';
 import { useBag } from '../store/bag';
 import { itemCount } from '../lib/pricing';
@@ -65,55 +65,6 @@ function ProfileLink() {
     <Link to="/profile" className={styles.iconLink} aria-label="Profile">
       <UserRound size={19} strokeWidth={1.5} aria-hidden="true" />
     </Link>
-  );
-}
-
-function SearchForm({
-  id,
-  onDone,
-  onOpenOverlay,
-}: {
-  id: string;
-  onDone?: () => void;
-  onOpenOverlay?: (initialQ: string) => void;
-}) {
-  const navigate = useNavigate();
-  const [q, setQ] = useState('');
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    const term = q.trim();
-    if (onOpenOverlay) {
-      onOpenOverlay(term);
-    } else {
-      navigate(term ? `/collection?q=${encodeURIComponent(term)}` : '/collection');
-    }
-    onDone?.();
-  };
-  return (
-    <form role="search" className={styles.search} onSubmit={submit} action="/collection">
-      <label htmlFor={id} className="visually-hidden">
-        Search fragrances
-      </label>
-      <Search className={styles.searchIcon} size={16} strokeWidth={1.5} aria-hidden="true" />
-      <input
-        id={id}
-        name="q"
-        type="search"
-        placeholder="Search by name or note"
-        autoComplete="off"
-        value={q}
-        onFocus={() => {
-          if (onOpenOverlay) onOpenOverlay(q);
-        }}
-        onClick={() => {
-          if (onOpenOverlay) onOpenOverlay(q);
-        }}
-        onChange={(e) => {
-          setQ(e.target.value);
-          if (onOpenOverlay) onOpenOverlay(e.target.value);
-        }}
-      />
-    </form>
   );
 }
 
@@ -266,15 +217,18 @@ export function SiteHeader() {
             </li>
           </ul>
         </nav>
-        <SearchForm
-          id="menu-search"
-          onDone={() => dialog.current?.close()}
-          onOpenOverlay={(q) => {
+        <button
+          type="button"
+          className={styles.bag}
+          onClick={() => {
             dialog.current?.close();
-            setSearchQuery(q);
+            setSearchQuery('');
             setSearchOpen(true);
           }}
-        />
+        >
+          <Search size={16} strokeWidth={1.5} aria-hidden="true" />
+          <span>Search fragrances &amp; notes</span>
+        </button>
       </dialog>
 
       <SearchOverlay

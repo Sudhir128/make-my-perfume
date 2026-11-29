@@ -3,7 +3,15 @@ import type { Product } from './catalog';
 import { categoryPath, navFromProducts, navLabel, primaryNavCategories, STANDARD_CATEGORIES } from './categories';
 import { toNavCategory, toProduct, type ProductRow, type SaleRow } from './catalogue';
 import { productImage } from './productImages';
-import { discountPct, latestArrivals, leadVariant, saleItems } from './selections';
+import {
+  discountPct,
+  drydownShowcase,
+  latestArrivals,
+  leadVariant,
+  NARRATIVE_SHOWCASE_LIMIT,
+  narrativeShowcase,
+  saleItems,
+} from './selections';
 
 // TEST FIXTURES only. These names are invented for the tests and never appear in the app.
 const row = (over: Partial<ProductRow> = {}): ProductRow => ({
@@ -83,6 +91,23 @@ describe('toProduct', () => {
   it('registers a verified image for the product', () => {
     toProduct(row({ slug: 'fixture-img', product_images: [{ url: 'https://img.test/b.jpg', alt_text: null, sort_order: 2 }, { url: 'https://img.test/a.jpg', alt_text: 'Front', sort_order: 1 }] }));
     expect(productImage('fixture-img')).toMatchObject({ src: 'https://img.test/a.jpg', alt: 'Front' });
+  });
+
+  it('populates product.image with 480w and 960w srcSet from paired WebP assets', () => {
+    const mapped = toProduct(
+      row({
+        slug: 'fixture-paired-webp',
+        product_images: [
+          { url: 'https://img.test/scent-480.webp', alt_text: 'Bottle portrait', sort_order: 1 },
+          { url: 'https://img.test/scent-960.webp', alt_text: 'Bottle portrait', sort_order: 2 },
+        ],
+      }),
+    )!;
+    expect(mapped.image).toEqual({
+      src: 'https://img.test/scent-960.webp',
+      srcSet: 'https://img.test/scent-480.webp 480w, https://img.test/scent-960.webp 960w',
+      alt: 'Bottle portrait',
+    });
   });
 });
 
@@ -175,5 +200,34 @@ describe('categories and homepage carousels', () => {
   it('maps a database category row', () => {
     expect(toNavCategory({ slug: 'womens-perfumes', name: "Women's Perfumes", kind: 'audience', filter_value: 'women', landing_path: null })).toMatchObject({ path: '/collection?audience=women', filterValue: 'women' });
     expect(toNavCategory({ slug: 'personalized-perfumes', name: 'P', kind: 'landing', filter_value: null, landing_path: '/make' }).path).toBe('/make');
+  });
+});
+
+describe('large-catalogue showcase caps', () => {
+  it('caps narrativeShowcase at 6 items on a 200-product catalog and prioritizes signature/featured', () => {
+    const bulk = Array.from({ length: 200 }, (_, i) =>
+      product({
+        slug: `bulk-${i}`,
+        name: `Bulk ${i}`,
+        isSignature: i === 150,
+        isFeatured: i === 175,
+      }),
+    );
+    const out = narrativeShowcase(bulk);
+    expect(out).toHaveLength(NARRATIVE_SHOWCASE_LIMIT);
+    expect(out.slice(0, 2).map((p) => p.slug)).toEqual(['bulk-150', 'bulk-175']);
+  });
+
+  it('caps drydownShowcase at 6 items on a 200-product catalog and prefers items with pyramid notes', () => {
+    const bulk = Array.from({ length: 200 }, (_, i) =>
+      product({
+        slug: `scent-${i}`,
+        name: `Scent ${i}`,
+        notes: i >= 120 && i < 126 ? { top: ['Bergamot'], heart: ['Oud'], base: ['Amber'] } : { top: [], heart: [], base: [] },
+      }),
+    );
+    const out = drydownShowcase(bulk);
+    expect(out).toHaveLength(6);
+    expect(out.map((p) => p.slug)).toEqual(['scent-120', 'scent-121', 'scent-122', 'scent-123', 'scent-124', 'scent-125']);
   });
 });

@@ -47,10 +47,11 @@ function rsRemainder(data: Uint8Array, ecCount: number): Uint8Array {
 }
 
 const VERSIONS = [
-  { v: 2, size: 25, dataBytes: 34, ecBytes: 10, align: 18 },
-  { v: 3, size: 29, dataBytes: 55, ecBytes: 15, align: 22 },
-  { v: 4, size: 33, dataBytes: 80, ecBytes: 20, align: 26 },
-  { v: 5, size: 37, dataBytes: 108, ecBytes: 26, align: 30 },
+  { v: 2, size: 25, dataBytes: 34, ecBytes: 10, blocks: 1, align: 18 },
+  { v: 3, size: 29, dataBytes: 55, ecBytes: 15, blocks: 1, align: 22 },
+  { v: 4, size: 33, dataBytes: 80, ecBytes: 20, blocks: 1, align: 26 },
+  { v: 5, size: 37, dataBytes: 108, ecBytes: 26, blocks: 1, align: 30 },
+  { v: 6, size: 41, dataBytes: 136, ecBytes: 18, blocks: 2, align: 34 },
 ] as const;
 
 function placeFinder(grid: Int8Array, fixed: Uint8Array, size: number, r0: number, c0: number) {
@@ -122,7 +123,10 @@ export interface QrMatrix {
 export function generateQrMatrix(text: string): QrMatrix {
   const bytes = new TextEncoder().encode(text);
   const spec = VERSIONS.find((v) => bytes.length + 2 <= v.dataBytes) ?? VERSIONS[VERSIONS.length - 1]!;
-  const maxBytes = Math.min(bytes.length, spec.dataBytes - 2);
+  if (bytes.length + 2 > spec.dataBytes) {
+    throw new Error(`QR payload (${bytes.length} bytes) exceeds maximum supported capacity (${spec.dataBytes - 2} bytes).`);
+  }
+  const maxBytes = bytes.length;
 
   const bitBuf: number[] = [];
   const pushBits = (val: number, len: number) => {
@@ -145,10 +149,30 @@ export function generateQrMatrix(text: string): QrMatrix {
     data[i] = padBytes[p % 2]!;
   }
 
-  const ec = rsRemainder(data, spec.ecBytes);
-  const full = new Uint8Array(data.length + ec.length);
-  full.set(data);
-  full.set(ec, data.length);
+  let full: Uint8Array;
+  if (spec.blocks === 1) {
+    const ec = rsRemainder(data, spec.ecBytes);
+    full = new Uint8Array(data.length + ec.length);
+    full.set(data);
+    full.set(ec, data.length);
+  } else {
+    const blockDataLen = Math.floor(spec.dataBytes / spec.blocks);
+    const dataBlocks: Uint8Array[] = [];
+    const ecBlocks: Uint8Array[] = [];
+    for (let b = 0; b < spec.blocks; b++) {
+      const slice = data.slice(b * blockDataLen, (b + 1) * blockDataLen);
+      dataBlocks.push(slice);
+      ecBlocks.push(rsRemainder(slice, spec.ecBytes));
+    }
+    full = new Uint8Array(spec.dataBytes + spec.blocks * spec.ecBytes);
+    let pos = 0;
+    for (let i = 0; i < blockDataLen; i++) {
+      for (let b = 0; b < spec.blocks; b++) full[pos++] = dataBlocks[b]![i]!;
+    }
+    for (let i = 0; i < spec.ecBytes; i++) {
+      for (let b = 0; b < spec.blocks; b++) full[pos++] = ecBlocks[b]![i]!;
+    }
+  }
 
   const size = spec.size;
   const baseGrid = new Int8Array(size * size).fill(-1);

@@ -132,7 +132,7 @@ test.describe('entrances', () => {
     await page.goto('/');
     await settle(page);
     expect(await page.evaluate(() => document.documentElement.classList.contains('motion-ok'))).toBe(true);
-    const card = page.getByRole('article', { name: 'Velvet Fig' });
+    const card = page.locator('#collection').getByRole('article', { name: 'Velvet Fig' });
     await expect(card).not.toHaveAttribute('data-revealed', '');
     expect(await card.locator('[class*="body"]').evaluate((el) => getComputedStyle(el).opacity)).toBe('0');
     await card.scrollIntoViewIfNeeded();
@@ -177,7 +177,7 @@ test.describe('entrances', () => {
   test('keyboard focus reveals hidden content immediately', async ({ page }) => {
     await page.goto('/');
     await settle(page);
-    const card = page.getByRole('article', { name: 'Saffron Neroli' });
+    const card = page.locator('#collection').getByRole('article', { name: 'Saffron Neroli' });
     await expect(card).not.toHaveAttribute('data-revealed', '');
     await card.getByRole('link', { name: 'Saffron Neroli' }).focus();
     await expect(card).toHaveAttribute('data-revealed', '');

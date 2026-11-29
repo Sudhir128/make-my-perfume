@@ -15,11 +15,19 @@ export interface Variant {
   id?: string;
   sku: string;
   sizeMl: number;
+  /** Optional concentration / format label (e.g. 'Perfume Oil' vs 'Eau de Parfum'). */
+  label?: string;
   /** INR selling price. */
   price: number;
   availability?: AvailabilityStatus;
   /** Set only while an approved promotion is active (from v_active_sales). */
   sale?: { compareAt: number; discountPct: number };
+}
+
+export interface ProductMedia {
+  src: string;
+  srcSet: string;
+  alt: string;
 }
 
 export type Audience = 'men' | 'women' | 'unisex';
@@ -41,6 +49,8 @@ export interface Product {
   longevity?: string;
   ingredients?: string[];
   provenance: Provenance;
+  /** Resolved primary photograph (from Supabase `product_images` or local bundle). */
+  image?: ProductMedia;
   /* Catalogue-managed products (Supabase) add the fields below. */
   audience?: Audience;
   /** Product types from its categories: 'inspired', 'bundle', etc. */

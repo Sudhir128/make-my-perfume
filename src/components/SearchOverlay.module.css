@@ -160,7 +160,10 @@
   font-size: var(--t-xs);
   font-weight: 500;
   cursor: pointer;
-  transition: all var(--d-fast) var(--ease-out);
+  transition:
+    border-color var(--d-fast) var(--ease-out),
+    background-color var(--d-fast) var(--ease-out),
+    color var(--d-fast) var(--ease-out);
 }
 
 .chip:hover {
@@ -351,7 +354,10 @@
   background: transparent;
   color: var(--c-paper);
   cursor: pointer;
-  transition: all var(--d-fast) var(--ease-out);
+  transition:
+    background-color var(--d-fast) var(--ease-out),
+    border-color var(--d-fast) var(--ease-out),
+    color var(--d-fast) var(--ease-out);
 }
 
 .closeButton:hover {
@@ -392,7 +398,10 @@
   text-decoration: none;
   padding: var(--s-2) 0;
   border-bottom: 1px solid rgb(255 255 255 / 0.08);
-  transition: all var(--d-fast) var(--ease-out);
+  transition:
+    color var(--d-fast) var(--ease-out),
+    border-color var(--d-fast) var(--ease-out),
+    padding-left var(--d-fast) var(--ease-out);
 }
 
 .navLink:hover {
@@ -409,6 +418,31 @@
   color: var(--c-ink-dark);
   font-weight: 700;
   letter-spacing: 0.05em;
+}
+
+.viewAllLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--s-3) var(--s-4);
+  margin-top: var(--s-2);
+  border: 1px solid var(--c-line-light);
+  border-radius: var(--radius-sm);
+  color: var(--c-ink-dark);
+  font-family: var(--f-text);
+  font-size: var(--t-sm);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  transition: border-color var(--d-fast) var(--ease-out), background-color var(--d-fast) var(--ease-out), color var(--d-fast) var(--ease-out);
+}
+
+.viewAllLink:hover,
+.viewAllLink:focus-visible {
+  border-color: var(--accent, var(--c-ink-dark));
+  color: var(--accent, var(--c-ink-dark));
+  background: var(--c-parchment);
+  outline: none;
 }
 
 /* Responsive collapse */

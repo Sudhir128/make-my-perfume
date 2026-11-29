@@ -8,5 +8,10 @@ export interface InvoiceDispatchResult {
   };
 }
 
-export function dispatchInvoiceEmailPayload(body: Record<string, unknown>): Promise<InvoiceDispatchResult>;
+export function dispatchInvoiceEmailPayload(
+  body: Record<string, unknown>,
+  env?: Record<string, string | undefined>,
+  fetchImpl?: unknown,
+  authHeader?: string,
+): Promise<InvoiceDispatchResult>;
 

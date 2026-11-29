@@ -1,6 +1,7 @@
-import { useId, useRef, useState, type CSSProperties } from 'react';
+import { useId, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router';
 import { TIERS, type Product, type Tier } from '../data/catalog';
+import { drydownShowcase } from '../data/selections';
 import { paletteFor } from '../lib/palettes';
 import { useMedia, useScrollProgress } from '../scroll/useScrollProgress';
 import { NoteGlyph } from './NoteGlyph';
@@ -21,8 +22,9 @@ const TIME: Record<Tier, { when: string; tier: string }> = {
  */
 export function Drydown({ products }: { products: readonly Product[] }) {
   const section = useRef<HTMLElement>(null);
-  const [slug, setSlug] = useState(products[0]?.slug ?? '');
-  const product = products.find((p) => p.slug === slug) ?? products[0]!;
+  const showcase = useMemo(() => drydownShowcase(products), [products]);
+  const [slug, setSlug] = useState(showcase[0]?.slug ?? '');
+  const product = showcase.find((p) => p.slug === slug) ?? showcase[0]!;
   const reduced = useMedia('(prefers-reduced-motion: reduce)');
   const roomy = useMedia('(min-width: 900px) and (min-height: 620px)');
   const linked = roomy && !reduced;
@@ -55,7 +57,7 @@ export function Drydown({ products }: { products: readonly Product[] }) {
             <fieldset className={styles.chooser}>
               <legend className={styles.legend}>Choose a scent</legend>
               <div className={styles.chips}>
-                {products.map((p) => (
+                {showcase.map((p) => (
                   <label key={p.slug} className={styles.chip}>
                     <input
                       type="radio"

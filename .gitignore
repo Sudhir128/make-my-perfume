@@ -6,6 +6,7 @@ playwright-report/
 *.log
 .env
 .env.*
+!.env.example
 
 # Scroll-Craft verification output (screenshots, contact sheets)
 scrollcraft/lab/
@@ -13,3 +14,5 @@ scrollcraft/lab/
 # The supplied reel is excluded from this prototype (no video). The original
 # stays on disk untouched; it is simply kept out of the repository.
 Make my perfume/videos/
+scratch/
+

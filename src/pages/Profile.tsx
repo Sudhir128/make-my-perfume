@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
-import { Package, ShoppingBag, UserCheck, UserRound } from 'lucide-react';
+import { Package, ShoppingBag, Truck, UserCheck, UserRound } from 'lucide-react';
 import { fetchMyOrders } from '../data/orders';
 import { itemCount } from '../lib/pricing';
 import { formatINR } from '../lib/format';
 import { downloadInvoiceHtml, downloadInvoicePdf, printInvoiceHtml } from '../lib/invoice';
+import { getSupabaseConfig } from '../lib/supabaseConfig';
 import { useBag } from '../store/bag';
 import { useCustomerAuth } from '../store/customerAuth';
 import { useOrders, type PlacedOrderReceipt } from '../store/orders';
@@ -268,36 +269,74 @@ export default function Profile() {
               </>
             ) : (
               <ul className={styles.orderList}>
-                {orders.map((o) => (
-                  <li key={o.orderNumber} className={styles.orderItem}>
-                    <div className={styles.orderTop}>
-                      <strong>{o.orderNumber}</strong>
-                      <span className="tabular">{formatINR(o.totalInr)}</span>
-                    </div>
-                    <p className={styles.muted}>
-                      {o.paymentMethod.toUpperCase()} &middot; {o.orderStatus} &middot; {o.invoiceNumber}
-                    </p>
-                    <div className={styles.orderActions}>
-                      <button type="button" className={styles.orderBtn} onClick={() => printInvoiceHtml(o.invoiceHtml)}>
-                        Print
-                      </button>
-                      <button
-                        type="button"
-                        className={styles.orderBtn}
-                        onClick={() => downloadInvoicePdf(o.invoiceNumber, o.invoiceHtml)}
-                      >
-                        Download PDF
-                      </button>
-                      <button
-                        type="button"
-                        className={styles.orderBtn}
-                        onClick={() => downloadInvoiceHtml(o.invoiceNumber, o.invoiceHtml)}
-                      >
-                        HTML
-                      </button>
-                    </div>
-                  </li>
-                ))}
+                {orders.map((o) => {
+                  const isDelivered = o.shipping_status === 'delivered' || o.orderStatus === 'delivered';
+                  const isShipped = o.shipping_status === 'in_transit' || o.shipping_status === 'out_for_delivery' || o.orderStatus === 'shipped';
+                  const isLabelCreated = o.shipping_status === 'label_created';
+                  const isFulfilled = Boolean(
+                    o.tracking_number ||
+                    o.tracking_url ||
+                    (o.shipping_status && o.shipping_status !== 'unfulfilled') ||
+                    isShipped ||
+                    isDelivered
+                  );
+
+                  let shippingBadgeLabel = 'Dispatched';
+                  if (isDelivered) shippingBadgeLabel = 'Delivered';
+                  else if (o.shipping_status === 'out_for_delivery') shippingBadgeLabel = 'Out for Delivery';
+                  else if (o.shipping_status === 'in_transit') shippingBadgeLabel = 'In Transit';
+                  else if (isLabelCreated) shippingBadgeLabel = 'Label Created';
+
+                  return (
+                    <li key={o.orderNumber} className={styles.orderItem}>
+                      <div className={styles.orderTop}>
+                        <strong>{o.orderNumber}</strong>
+                        <span className="tabular">{formatINR(o.totalInr)}</span>
+                      </div>
+                      <p className={styles.muted}>
+                        {o.paymentMethod.toUpperCase()} &middot; {o.orderStatus} &middot; {o.invoiceNumber}
+                      </p>
+                      {isFulfilled && (
+                        <div className={styles.shippingBadgeRow}>
+                          <span
+                            className={`${styles.shippingBadge} ${isDelivered ? styles.shippingBadgeDelivered : styles.shippingBadgeTransit}`}
+                          >
+                            <Truck size={12} strokeWidth={2} aria-hidden="true" />
+                            {shippingBadgeLabel}
+                          </span>
+                          {o.courier_name && <span className={styles.courierName}>{o.courier_name}</span>}
+                        </div>
+                      )}
+                      <div className={styles.orderActions}>
+                        {isFulfilled && (
+                          <Link to={`/track?order=${encodeURIComponent(o.orderNumber)}`} className={styles.trackLink}>
+                            Track Shipment &rarr;
+                          </Link>
+                        )}
+                        <button type="button" className={styles.orderBtn} onClick={() => printInvoiceHtml(o.invoiceHtml)}>
+                          Print
+                        </button>
+                        <button
+                          type="button"
+                          className={styles.orderBtn}
+                          onClick={async () => {
+                            await getSupabaseConfig().catch(() => {});
+                            downloadInvoicePdf(o.invoiceNumber, o.invoiceHtml);
+                          }}
+                        >
+                          Download PDF
+                        </button>
+                        <button
+                          type="button"
+                          className={styles.orderBtn}
+                          onClick={() => downloadInvoiceHtml(o.invoiceNumber, o.invoiceHtml)}
+                        >
+                          HTML
+                        </button>
+                      </div>
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </section>

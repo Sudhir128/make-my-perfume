@@ -19,7 +19,7 @@ const PRODUCT_SELECT = `
   id, slug, title, tagline, description, notes, product_type, fragrance_type_id,
   is_featured, is_trending, is_signature, is_best_seller, popularity_score, availability, published_at,
   fragrance_types ( slug, name ),
-  product_variants ( id, sku, size_ml, price_inr, compare_at_inr, is_active, inventory ( availability ) ),
+  product_variants ( id, sku, size_ml, label, price_inr, compare_at_inr, is_active, inventory ( availability ) ),
   product_categories ( categories ( slug, name, kind, filter_value ) ),
   product_scent_families ( scent_families ( name ) ),
   product_images ( url, alt_text, sort_order )
@@ -47,6 +47,7 @@ export interface ProductRow {
     id?: string;
     sku: string;
     size_ml: number;
+    label?: string | null;
     price_inr: Num;
     compare_at_inr: Num | null;
     is_active?: boolean;
@@ -94,7 +95,14 @@ export function toProduct(row: ProductRow, sales: ReadonlyMap<string, SaleRow> =
       const vAvail = (invObj?.availability && invObj.availability !== 'unknown'
         ? invObj.availability
         : row.availability) as AvailabilityStatus | undefined;
-      const variant: Variant = { id: v.id, sku: v.sku, sizeMl: v.size_ml, price, availability: vAvail };
+      const variant: Variant = {
+        id: v.id,
+        sku: v.sku,
+        sizeMl: v.size_ml,
+        ...(v.label ? { label: v.label } : {}),
+        price,
+        availability: vAvail,
+      };
       if (sale && compareAt > price && price > 0) variant.sale = { compareAt, discountPct: Math.round((1 - price / compareAt) * 100) };
       return variant;
     })
@@ -112,8 +120,27 @@ export function toProduct(row: ProductRow, sales: ReadonlyMap<string, SaleRow> =
     .filter((n): n is string => Boolean(n))
     .sort((a, b) => CANONICAL_FAMILIES.indexOf(a) - CANONICAL_FAMILIES.indexOf(b));
 
-  const image = [...(row.product_images ?? [])].filter((i) => i.url).sort((a, b) => a.sort_order - b.sort_order)[0];
-  registerRemoteImage(row.slug, image ? { src: image.url!, srcSet: image.url!, alt: image.alt_text || row.title } : null);
+  const sortedImages = [...(row.product_images ?? [])].filter((i) => i.url).sort((a, b) => a.sort_order - b.sort_order);
+  const primaryImg = sortedImages[0];
+  let resolvedImage: { src: string; srcSet: string; alt: string } | null = null;
+  if (primaryImg?.url) {
+    const img480 = sortedImages.find((i) => i.url?.includes('-480.webp'))?.url;
+    const img960 = sortedImages.find((i) => i.url?.includes('-960.webp'))?.url;
+    let srcSet = primaryImg.url;
+    if (img480 && img960) {
+      srcSet = `${img480} 480w, ${img960} 960w`;
+    } else if (primaryImg.url.includes('-960.webp')) {
+      srcSet = `${primaryImg.url.replace('-960.webp', '-480.webp')} 480w, ${primaryImg.url} 960w`;
+    } else if (primaryImg.url.includes('-480.webp')) {
+      srcSet = `${primaryImg.url} 480w, ${primaryImg.url.replace('-480.webp', '-960.webp')} 960w`;
+    }
+    resolvedImage = {
+      src: img960 || primaryImg.url,
+      srcSet,
+      alt: primaryImg.alt_text || row.title,
+    };
+  }
+  registerRemoteImage(row.slug, resolvedImage);
 
   return {
     id: row.id,
@@ -127,6 +154,7 @@ export function toProduct(row: ProductRow, sales: ReadonlyMap<string, SaleRow> =
     sku: lead.sku,
     notes: cleanNotes(row.notes),
     provenance: { source: 'supabase', confirmed: true, ref: 'public.products', retrieved: '' },
+    ...(resolvedImage ? { image: resolvedImage } : {}),
     audience,
     types: types.length ? types : undefined,
     categorySlugs: categorySlugs.length ? categorySlugs : undefined,
@@ -144,16 +172,57 @@ export function toProduct(row: ProductRow, sales: ReadonlyMap<string, SaleRow> =
   };
 }
 
-/** Every published product, newest first. Throws when Supabase is unreachable or not configured. */
+function isLocalhost(): boolean {
+  if (typeof window === 'undefined') return false;
+  const host = window.location.hostname;
+  return host === 'localhost' || host === '127.0.0.1';
+}
+
+function explicitStagedFlag(): string | null {
+  if (!isLocalhost()) return null;
+  const params = new URLSearchParams(window.location.search);
+  const flag = params.get('staged');
+  try {
+    if (flag === '1' || flag === '0') window.sessionStorage.setItem('mmp.staged.preview', flag);
+    return flag ?? window.sessionStorage.getItem('mmp.staged.preview');
+  } catch {
+    return flag;
+  }
+}
+
+async function fetchLocalStagedCatalogue(): Promise<Product[]> {
+  const res = await fetch('/api/staged-catalog');
+  if (!res.ok) return [];
+  const rows = (await res.json()) as ProductRow[];
+  return rows.map((r) => toProduct(r)).filter((p): p is Product => p !== null);
+}
+
+/** Every published product, newest first. Uses local staged 178-item catalog in dev when Supabase is unset. */
 export async function fetchPublishedCatalogue(): Promise<Product[]> {
-  const client = await getSupabase();
-  const [productsRes, salesRes] = await Promise.all([
-    client.from('products').select(PRODUCT_SELECT).order('published_at', { ascending: false }),
-    client.from('v_active_sales').select('sku, compare_at_inr, discount_pct'),
-  ]);
-  if (productsRes.error) throw productsRes.error;
-  const sales = new Map<string, SaleRow>(salesRes.error ? [] : ((salesRes.data ?? []) as SaleRow[]).map((s) => [s.sku, s]));
-  return ((productsRes.data ?? []) as unknown as ProductRow[]).map((r) => toProduct(r, sales)).filter((p): p is Product => p !== null);
+  const flag = explicitStagedFlag();
+  if (flag === '1') {
+    return fetchLocalStagedCatalogue();
+  }
+  try {
+    const client = await getSupabase();
+    const [productsRes, salesRes] = await Promise.all([
+      client.from('products').select(PRODUCT_SELECT).order('published_at', { ascending: false }),
+      client.from('v_active_sales').select('sku, compare_at_inr, discount_pct'),
+    ]);
+    if (productsRes.error) throw productsRes.error;
+    const sales = new Map<string, SaleRow>(salesRes.error ? [] : ((salesRes.data ?? []) as SaleRow[]).map((s) => [s.sku, s]));
+    const rows = ((productsRes.data ?? []) as unknown as ProductRow[]).map((r) => toProduct(r, sales)).filter((p): p is Product => p !== null);
+    if (rows.length > 0) return rows;
+    if (import.meta.env.DEV && flag !== '0' && isLocalhost()) {
+      return fetchLocalStagedCatalogue();
+    }
+    return rows;
+  } catch (err) {
+    if (import.meta.env.DEV && flag !== '0' && isLocalhost()) {
+      return fetchLocalStagedCatalogue();
+    }
+    throw err;
+  }
 }
 
 export function toNavCategory(row: CategoryRow): NavCategory {

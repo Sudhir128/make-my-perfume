@@ -3,16 +3,26 @@ export interface SupabaseRuntimeConfig {
   anonKey: string;
   merchantUpiId?: string;
   merchantName?: string;
+  razorpayKeyId?: string;
+  shiprocketEnabled?: boolean;
+  whatsappEnabled?: boolean;
+  initialAdminLocked?: boolean;
+  sellerLegalName?: string;
+  sellerGstin?: string;
+  sellerAddress?: string;
+  sellerStateCode?: string;
+  hsnCode?: string;
+  gstRatePct?: number;
 }
 
 let cachedConfig: SupabaseRuntimeConfig | null = null;
 let configPromise: Promise<SupabaseRuntimeConfig> | null = null;
 
 /**
- * Fetches Supabase credentials dynamically at runtime.
+ * Fetches Supabase credentials and optional runtime metadata dynamically via HTTP.
  *
  * This ensures that credentials are never hardcoded or visible in the
- * client-side JavaScript script bundle, and do not appear in the static .env file.
+ * client-side JavaScript bundle, and do not appear in a static client env.
  */
 export async function getSupabaseConfig(): Promise<SupabaseRuntimeConfig> {
   if (cachedConfig) {
@@ -42,10 +52,16 @@ export async function getSupabaseConfig(): Promise<SupabaseRuntimeConfig> {
 }
 
 /**
+ * Returns already-loaded runtime configuration synchronously (or null if not loaded yet).
+ */
+export function getCachedSupabaseConfig(): SupabaseRuntimeConfig | null {
+  return cachedConfig;
+}
+
+/**
  * Reset config cache (used in testing).
  */
 export function resetCachedConfigForTesting(): void {
   cachedConfig = null;
   configPromise = null;
 }
-

@@ -4,7 +4,7 @@
  */
 import { getCustomerSupabase, getSupabase } from '../lib/supabase';
 import type { PlacedOrderReceipt } from '../store/orders';
-import { dispatchInvoiceEmail, type PaymentMethod } from './orders';
+import { dispatchInvoiceEmail, type EmailDispatchResponse, type PaymentMethod } from './orders';
 
 export const CUSTOM_FAMILIES = [
   { name: 'Fresh', subtitle: 'Crisp citrus, clean air, green leaves' },
@@ -299,15 +299,19 @@ export async function submitCustomPerfumeOrder(params: {
     items: PlacedOrderReceipt['items'];
   };
 
-  const emailRes = await dispatchInvoiceEmail({
-    orderId: res.order_id,
-    outboxId: res.outbox_id,
-    orderNumber: res.order_number,
-    invoiceNumber: res.invoice_number,
-    recipientEmail: payload.email,
-    recipientName: payload.fullName,
-    invoiceHtml: res.invoice_html,
-  });
+  const emailRes: EmailDispatchResponse =
+    params.paymentMethod === 'razorpay'
+      ? { dispatched: false, status: 'queued_no_provider', message: 'Awaiting verified payment settlement.' }
+      : await dispatchInvoiceEmail({
+          orderId: res.order_id,
+          outboxId: res.outbox_id,
+          orderNumber: res.order_number,
+          invoiceNumber: res.invoice_number,
+          recipientEmail: payload.email,
+          recipientName: payload.fullName,
+          recipientPhone: payload.mobileNumber,
+          invoiceHtml: res.invoice_html,
+        });
 
   return {
     requestId: res.request_id,
