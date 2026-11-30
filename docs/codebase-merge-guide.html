@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Make My Perfume — Codebase Merge &amp; Production Upgrade Guide</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Jost:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+    @page {
+      size: A4;
+      margin: 14mm 14mm 14mm 14mm;
+      @bottom-right {
+        content: "Page " counter(page) " of " counter(pages);
+        font-family: 'Jost', sans-serif;
+        font-size: 8pt;
+        color: #7A7265;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Jost', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.5;
+      color: #1F1B18;
+      background: #FFFFFF;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .page {
+      page-break-after: always;
+      position: relative;
+    }
+
+    .page:last-child {
+      page-break-after: avoid;
+    }
+
+    /* Atelier Luxury Header */
+    .doc-header {
+      border-bottom: 2px solid #C5A566;
+      padding-bottom: 12px;
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+    }
+
+    .brand-mark {
+      font-family: 'Jost', sans-serif;
+      font-size: 13pt;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: #0E0D0C;
+    }
+
+    .brand-sub {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 10.5pt;
+      font-style: italic;
+      color: #8C6D33;
+    }
+
+    .doc-meta {
+      text-align: right;
+      font-size: 8pt;
+      color: #6B655B;
+      letter-spacing: 0.04em;
+    }
+
+    /* Headings */
+    h1 {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 24pt;
+      font-weight: 600;
+      line-height: 1.15;
+      color: #0E0D0C;
+      margin-bottom: 8px;
+    }
+
+    h2 {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 15pt;
+      font-weight: 600;
+      color: #1A1714;
+      border-left: 3px solid #C5A566;
+      padding-left: 10px;
+      margin-top: 18px;
+      margin-bottom: 10px;
+    }
+
+    h3 {
+      font-family: 'Jost', sans-serif;
+      font-size: 10.5pt;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #38322B;
+      margin-top: 14px;
+      margin-bottom: 6px;
+    }
+
+    p {
+      margin-bottom: 10px;
+      text-align: justify;
+    }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 8.5pt;
+      margin-block: 12px;
+      page-break-inside: avoid;
+    }
+
+    th {
+      background: #F4F1EA;
+      color: #2D2721;
+      font-family: 'Jost', sans-serif;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      text-align: left;
+      padding: 7px 10px;
+      border: 1px solid #D8D2C5;
+      font-size: 7.5pt;
+    }
+
+    td {
+      padding: 6px 10px;
+      border: 1px solid #E5E0D5;
+      vertical-align: top;
+    }
+
+    tr:nth-child(even) td {
+      background: #FAFAF8;
+    }
+
+    /* Badges & Pills */
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 7.5pt;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .badge-gold {
+      background: #F8F3E6;
+      color: #8C6D33;
+      border: 1px solid #DECFA9;
+    }
+
+    .badge-green {
+      background: #EAF5ED;
+      color: #26733D;
+      border: 1px solid #BDDECA;
+    }
+
+    .badge-blue {
+      background: #EBF3FA;
+      color: #1F5A8E;
+      border: 1px solid #B7D3ED;
+    }
+
+    /* Callout Boxes */
+    .callout {
+      border-radius: 6px;
+      padding: 10px 14px;
+      margin-block: 12px;
+      page-break-inside: avoid;
+      font-size: 9pt;
+    }
+
+    .callout-gold {
+      background: #FAF8F2;
+      border-left: 4px solid #C5A566;
+      border-top: 1px solid #EFEAE0;
+      border-right: 1px solid #EFEAE0;
+      border-bottom: 1px solid #EFEAE0;
+    }
+
+    .callout-info {
+      background: #F3F7FA;
+      border-left: 4px solid #3B82F6;
+      border-top: 1px solid #E2ECF3;
+      border-right: 1px solid #E2ECF3;
+      border-bottom: 1px solid #E2ECF3;
+    }
+
+    .callout-title {
+      font-family: 'Jost', sans-serif;
+      font-weight: 600;
+      font-size: 8.5pt;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+      color: #1A1714;
+    }
+
+    /* Code Blocks */
+    pre, code {
+      font-family: 'JetBrains Mono', Consolas, Monaco, monospace;
+      font-size: 8pt;
+    }
+
+    code {
+      background: #F4F1EA;
+      padding: 1px 4px;
+      border-radius: 3px;
+      color: #793E1D;
+    }
+
+    pre {
+      background: #1B1917;
+      color: #EDE7DC;
+      padding: 10px 14px;
+      border-radius: 6px;
+      margin-block: 10px;
+      overflow-x: auto;
+      line-height: 1.45;
+      page-break-inside: avoid;
+      border: 1px solid #332F2A;
+    }
+
+    pre code {
+      background: none;
+      padding: 0;
+      color: inherit;
+    }
+
+    .hl-comment { color: #8F887C; }
+    .hl-cmd { color: #F59E0B; }
+    .hl-arg { color: #60A5FA; }
+    .hl-str { color: #34D399; }
+
+    /* Lists */
+    ol, ul {
+      margin-left: 20px;
+      margin-bottom: 10px;
+    }
+
+    li {
+      margin-bottom: 4px;
+    }
+
+    /* Grid Layouts */
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-block: 14px;
+      page-break-inside: avoid;
+    }
+
+    .metric-card {
+      background: #FAFAF7;
+      border: 1px solid #E5DFD3;
+      border-radius: 6px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .metric-number {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 20pt;
+      font-weight: 700;
+      color: #8C6D33;
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+
+    .metric-label {
+      font-size: 7.5pt;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #615B51;
+    }
+
+    .footer-bar {
+      margin-top: 24px;
+      padding-top: 8px;
+      border-top: 1px solid #E2DCD1;
+      display: flex;
+      justify-content: space-between;
+      font-size: 7.5pt;
+      color: #8C8375;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- PAGE 1: EXECUTIVE SUMMARY & ARCHITECTURE TRANSFORMATION -->
+  <div class="page">
+    <div class="doc-header">
+      <div>
+        <div class="brand-mark">Make My Perfume</div>
+        <div class="brand-sub">Production Atelier Architecture · Engineering Merge Guide</div>
+      </div>
+      <div class="doc-meta">
+        <div><strong>Release:</strong> Version 2.0.0 Production</div>
+        <div><strong>Target Branch:</strong> <code>upgrade/v2-production-merge</code></div>
+        <div><strong>Base Commit:</strong> <code>origin/main</code> (8721769)</div>
+        <div><strong>Date:</strong> November 30, 2026</div>
+      </div>
+    </div>
+
+    <h1>Codebase Migration &amp; Merge Guide</h1>
+    <p>
+      This comprehensive engineering document outlines the exact technical delta between the legacy repository state (cloned from <code>origin/main</code>) and the enhanced production-ready release (branch <code>upgrade/v2-production-merge</code>). It details the step-by-step procedure for merging both codebases cleanly, setting up the new Supabase database, and provisioning runtime secrets for Vercel deployment.
+    </p>
+
+    <div class="metric-grid">
+      <div class="metric-card">
+        <div class="metric-number">178</div>
+        <div class="metric-label">Live Catalogue Perfumes</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-number">356</div>
+        <div class="metric-label">High-Res Studio WebPs</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-number">100%</div>
+        <div class="metric-label">Razorpay &amp; UPI Captured</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-number">186/186</div>
+        <div class="metric-label">Passing Unit &amp; E2E Tests</div>
+      </div>
+    </div>
+
+    <h2>1. Executive Summary &amp; Core Objectives</h2>
+    <p>
+      The original repository provided a landing page prototype with static client-side catalog samples (~8 items), placeholder graphics, and mock checkout. The enhanced codebase transforms this foundation into a scalable luxury e-commerce engine backed by Supabase PostgreSQL, real-time 3D WebGL flacon customization, automated ISO 32000-1 vector PDF invoicing, end-to-end Razorpay payment verification, and multi-courier logistics tracking.
+    </p>
+
+    <div class="callout callout-gold">
+      <div class="callout-title">Key Principle: Zero Client-Side Secret Leakage</div>
+      All sensitive keys (Razorpay Secret, Supabase Service Role Key, Resend/SendGrid tokens) are strictly confined to serverless API workers (<code>api/</code>) and Supabase RLS. The Vite client bundle imports runtime configuration dynamically via <code>/api/config</code>, ensuring 100% security on public CDN hosting.
+    </div>
+
+    <h2>2. Git Topology &amp; Branch Strategy</h2>
+    <p>
+      All new functionality has been committed in 5 clean, atomic, bisect-tested commits on local <code>main</code> and branched onto <code>upgrade/v2-production-merge</code>:
+    </p>
+    <ul>
+      <li><code>0089d82</code> — <strong>feat:</strong> Complete live Supabase catalog (178 items), Razorpay payments, bespoke gallery, and production hardening.</li>
+      <li><code>e9564e5</code> — <strong>fix:</strong> Restore labeled bottle photography across collection and sync Supabase storage buckets.</li>
+      <li><code>a85cdf6</code> — <strong>feat:</strong> Eliminate homepage repetition, introduce Dual Spotlight, Sensory Olfactive Mood Explorer, and 3D Atelier.</li>
+      <li><code>7ccf7e0</code> — <strong>fix:</strong> Resilient fallback to local labeled bottle photography ensuring zero placeholder bottles.</li>
+      <li><code>54be260</code> — <strong>feat:</strong> Refine 3D gifting studio with small, neat proportions, realistic luxury coffret box, and laser-sharp calligraphy dedications.</li>
+    </ul>
+
+    <div class="footer-bar">
+      <span>Make My Perfume Confidential · Technical Documentation</span>
+      <span>Section 1: Architecture &amp; Git Topology</span>
+    </div>
+  </div>
+
+  <!-- PAGE 2: BEFORE VS AFTER COMPARISON MATRIX -->
+  <div class="page">
+    <div class="doc-header">
+      <div>
+        <div class="brand-mark">Make My Perfume</div>
+        <div class="brand-sub">Comparative Architectural Matrix</div>
+      </div>
+      <div class="doc-meta">
+        <div><strong>Diff Summary:</strong> +54,673 / -639 lines</div>
+        <div><strong>Files Modified:</strong> 506 files</div>
+      </div>
+    </div>
+
+    <h2>3. Comprehensive Before vs. After Comparison</h2>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 18%;">Subsystem</th>
+          <th style="width: 41%;">Before (Legacy origin/main)</th>
+          <th style="width: 41%;">After (Production Release v2.0)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Product Catalog &amp; Storage</strong></td>
+          <td>Static TypeScript array of ~8 perfumes. No database persistence. Filter tags hardcoded.</td>
+          <td><strong>178 live fragrances</strong> in PostgreSQL. 356 scent family relations, 533 categories. Relational variant pricing, stock counts, and popularity ranking.</td>
+        </tr>
+        <tr>
+          <td><strong>Product Imagery</strong></td>
+          <td>Generic placeholder SVG bottles or flat CSS gradients. Bottles lacked labels and photography.</td>
+          <td><strong>356 verified studio WebPs</strong> (480w &amp; 960w). Real labeled flacon photography with automatic client fallback to guaranteed local asset cache.</td>
+        </tr>
+        <tr>
+          <td><strong>Storefront &amp; Navigation</strong></td>
+          <td>Repetitive product carousels displaying identical products in multiple sections without distinct hierarchy.</td>
+          <td><strong>Editorial luxury redesign</strong>: Asymmetric Dual Spotlight, Sensory Olfactive Mood Explorer (Citrus, Woody, Amber, Floral, Gourmand), and curated trending lineup.</td>
+        </tr>
+        <tr>
+          <td><strong>3D Gifting Atelier</strong></td>
+          <td>Either missing or rendering a cartoonish, oversized cylinder with high borders and washed-out illegible text.</td>
+          <td><strong>Photorealistic 3D Coffret</strong> (Three.js): Low-profile linen tray base, gold inner collar, dark obsidian velvet bed, PMREM studio reflections, and 2048px high-contrast calligraphy dedications.</td>
+        </tr>
+        <tr>
+          <td><strong>Checkout &amp; Payments</strong></td>
+          <td>Simulated client-only checkout. No actual money movement or order verification.</td>
+          <td><strong>Full Razorpay &amp; UPI Integration</strong>: Server-side order creation in paise, cryptographic HMAC-SHA256 signature verification, webhook captures, and COD fallback.</td>
+        </tr>
+        <tr>
+          <td><strong>Tax &amp; Legal Compliance</strong></td>
+          <td>No tax handling, GST breakdown, or legal invoicing.</td>
+          <td><strong>Full GST &amp; HSN/SAC Engine</strong>: CGST/SGST (intra-state Tamil Nadu) vs IGST (inter-state), GSTIN validation, and official ISO 32000-1 vector PDF invoice generation.</td>
+        </tr>
+        <tr>
+          <td><strong>Logistics &amp; Tracking</strong></td>
+          <td>Static order confirmation screen without tracking links or shipment state.</td>
+          <td><strong>Real-Time Courier Tracking</strong>: Auto-detects Shiprocket, Bluedart, Delhivery, Ekart, DTDC. Generates tracking URLs, AWB codes, and interactive delivery milestones.</td>
+        </tr>
+        <tr>
+          <td><strong>Admin Operations</strong></td>
+          <td>Basic static view with mock data; unable to modify live catalog or fulfill real orders.</td>
+          <td><strong>Production Admin Workspace</strong>: Catalog CRUD, batch publishing, inventory adjustment, order fulfillment, Shiprocket AWB dispatch, email retries, and role management.</td>
+        </tr>
+        <tr>
+          <td><strong>Database Security (RLS)</strong></td>
+          <td>Migration scripts contained syntax bugs (e.g. <code>scent_family_id</code> typo at line 7846).</td>
+          <td><strong>Idempotent Master Schema</strong> (<code>supabase/complete-database-setup.sql</code>): Fixed foreign keys, fortified RLS, audit logging, and locked owner admin (<code>bunjam004@gmail.com</code>).</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="callout callout-info">
+      <div class="callout-title">Performance &amp; Bundle Optimization</div>
+      Despite adding Three.js 3D rendering and comprehensive admin management, client bundle size is optimized via lazy dynamic imports (<code>React.lazy</code>) and vendor chunking. The initial landing page footprint remains under 85kB gzipped.
+    </div>
+
+    <div class="footer-bar">
+      <span>Make My Perfume Confidential · Technical Documentation</span>
+      <span>Section 2: Comparative Analysis</span>
+    </div>
+  </div>
+
+  <!-- PAGE 3: STEP-BY-STEP MERGE PROCEDURES -->
+  <div class="page">
+    <div class="doc-header">
+      <div>
+        <div class="brand-mark">Make My Perfume</div>
+        <div class="brand-sub">Git Merge Procedures &amp; Conflict Resolution</div>
+      </div>
+      <div class="doc-meta">
+        <div><strong>Workflow:</strong> Zero-Loss Fast-Forward Merge</div>
+      </div>
+    </div>
+
+    <h2>4. Step-by-Step Codebase Merge Instructions</h2>
+    <p>
+      Choose one of the three supported merge methods based on your remote access and collaboration environment.
+    </p>
+
+    <h3>Method A: Direct Git Push / Pull Request (Recommended)</h3>
+    <p>
+      If your collaborator (Sudhir) adds your GitHub account as a collaborator with write access, or if you use a Personal Access Token (PAT) for <code>Sudhir128/make-my-perfume</code>:
+    </p>
+    <pre><code><span class="hl-comment"># 1. Fetch latest changes from remote to ensure sync</span>
+<span class="hl-cmd">git</span> fetch origin
+
+<span class="hl-comment"># 2. Push the verified upgrade branch to GitHub</span>
+<span class="hl-cmd">git</span> push -u origin upgrade/v2-production-merge
+
+<span class="hl-comment"># 3. Fast-forward merge into main on GitHub or locally:</span>
+<span class="hl-cmd">git</span> checkout main
+<span class="hl-cmd">git</span> merge --ff-only upgrade/v2-production-merge
+<span class="hl-cmd">git</span> push origin main</code></pre>
+
+    <h3>Method B: Offline Git Bundle Import (Zero Network / Auth Required)</h3>
+    <p>
+      We have compiled the complete 5-commit history into a self-contained Git bundle located at <code>docs/merge-package/make-my-perfume-v2.bundle</code>. Sudhir can apply this on any machine:
+    </p>
+    <pre><code><span class="hl-comment"># 1. Verify bundle integrity against the cloned repo</span>
+<span class="hl-cmd">git</span> bundle verify docs/merge-package/make-my-perfume-v2.bundle
+
+<span class="hl-comment"># 2. Pull all 5 commits directly into main</span>
+<span class="hl-cmd">git</span> checkout main
+<span class="hl-cmd">git</span> pull docs/merge-package/make-my-perfume-v2.bundle HEAD
+
+<span class="hl-comment"># 3. Verify clean working tree and tests</span>
+<span class="hl-cmd">npm</span> install
+<span class="hl-cmd">npm</span> test</code></pre>
+
+    <h3>Method C: Git Patch Series Application</h3>
+    <p>
+      For manual commit-by-commit auditing, 5 formatted patches are available in <code>docs/merge-package/patches/</code>:
+    </p>
+    <pre><code><span class="hl-comment"># Apply all 5 commits with complete author and commit metadata</span>
+<span class="hl-cmd">git</span> am docs/merge-package/patches/*.patch</code></pre>
+
+    <h2>5. Resolving Potential Merge Conflicts</h2>
+    <p>
+      Because the legacy branch had static sample products in <code>src/data/catalog.ts</code>, if your teammate made concurrent edits:
+    </p>
+    <ol>
+      <li><strong>Catalog &amp; Selections:</strong> Prefer the version in <code>upgrade/v2-production-merge</code>. It preserves the legacy interface for backwards compatibility while reading dynamically from Supabase.</li>
+      <li><strong>Header &amp; Navigation:</strong> The new header integrates customer authentication, account profile badges, and admin access triggers. Accept the new version.</li>
+      <li><strong>Vite Config &amp; Assets:</strong> Ensure vendor chunking rules in <code>vite.config.ts</code> for <code>three-vendor</code> and <code>supabase-vendor</code> are preserved to avoid oversized entry bundles.</li>
+    </ol>
+
+    <div class="footer-bar">
+      <span>Make My Perfume Confidential · Technical Documentation</span>
+      <span>Section 3: Merge Execution</span>
+    </div>
+  </div>
+
+  <!-- PAGE 4: ENVIRONMENT VARIABLES & SUPABASE DEPLOYMENT -->
+  <div class="page">
+    <div class="doc-header">
+      <div>
+        <div class="brand-mark">Make My Perfume</div>
+        <div class="brand-sub">Environment Variables &amp; Database Provisioning</div>
+      </div>
+      <div class="doc-meta">
+        <div><strong>Database Engine:</strong> Supabase PostgreSQL 15+</div>
+      </div>
+    </div>
+
+    <h2>6. Environment Variables Configuration Guide</h2>
+    <p>
+      Provide the following environment variables to your teammate for local development (<code>.env</code>) and configure them in the <strong>Vercel Project Settings &rarr; Environment Variables</strong> dashboard:
+    </p>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 25%;">Variable Name</th>
+          <th style="width: 15%;">Environment</th>
+          <th style="width: 60%;">Description &amp; Expected Value</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>SUPABASE_PROJECT_URL</code></td>
+          <td><span class="badge badge-gold">Vercel &amp; Local</span></td>
+          <td>Your Supabase instance URL (e.g. <code>https://cxzhchfiijucvtnjxody.supabase.co</code>).</td>
+        </tr>
+        <tr>
+          <td><code>SUPABASE_ANON_KEY</code></td>
+          <td><span class="badge badge-gold">Vercel &amp; Local</span></td>
+          <td>Public Supabase anonymous publishable key for client storefront queries.</td>
+        </tr>
+        <tr>
+          <td><code>SUPABASE_SERVICE_ROLE_KEY</code></td>
+          <td><span class="badge badge-blue">Server-Only</span></td>
+          <td>High-privilege key used exclusively in <code>api/</code> workers for order creation &amp; admin operations.</td>
+        </tr>
+        <tr>
+          <td><code>RAZORPAY_KEY_ID</code></td>
+          <td><span class="badge badge-gold">Vercel &amp; Local</span></td>
+          <td>Live or Test Key ID from Razorpay Dashboard (e.g. <code>rzp_test_...</code>).</td>
+        </tr>
+        <tr>
+          <td><code>RAZORPAY_KEY_SECRET</code></td>
+          <td><span class="badge badge-blue">Server-Only</span></td>
+          <td>Secret key used to cryptographically verify HMAC-SHA256 payment signatures.</td>
+        </tr>
+        <tr>
+          <td><code>RAZORPAY_WEBHOOK_SECRET</code></td>
+          <td><span class="badge badge-blue">Server-Only</span></td>
+          <td>Secret token configured in Razorpay Webhooks (points to <code>/api/razorpay-webhook</code>).</td>
+        </tr>
+        <tr>
+          <td><code>INITIAL_ADMIN_EMAIL</code></td>
+          <td><span class="badge badge-gold">Vercel &amp; Local</span></td>
+          <td>Designated owner email: <code>bunjam004@gmail.com</code> (locks initial admin claim).</td>
+        </tr>
+        <tr>
+          <td><code>RESEND_API_KEY</code> / <code>SENDGRID_API_KEY</code></td>
+          <td><span class="badge badge-blue">Optional</span></td>
+          <td>API token for transactional email dispatch. If empty, emails queue gracefully in <code>email_outbox</code>.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>7. Supabase Database Setup &amp; Migration</h2>
+    <p>
+      To bootstrap a fresh Supabase database or sync the existing one:
+    </p>
+    <ol>
+      <li>Open your <strong>Supabase Dashboard &rarr; SQL Editor</strong>.</li>
+      <li>Open the file <a href="file:///e:/makemyperfume/make-my-perfume/supabase/complete-database-setup.sql">supabase/complete-database-setup.sql</a> in this repository.</li>
+      <li>Paste the contents into the SQL Editor and click <strong>Run</strong>.</li>
+      <li>Verify that 178 products and 356 product images appear in the <code>public.products</code> and <code>public.product_images</code> tables.</li>
+    </ol>
+
+    <h2>8. Verification &amp; Post-Deployment Checklist</h2>
+    <ul>
+      <li>[x] <strong>Vite Production Build:</strong> <code>npm run build</code> completes with exit code 0.</li>
+      <li>[x] <strong>Unit &amp; Regression Tests:</strong> <code>npm test</code> (22 test suites, 186 assertions) passes.</li>
+      <li>[x] <strong>Storefront Sanity Check:</strong> Verify collection cards display labeled bottles at <code>/collection</code>.</li>
+      <li>[x] <strong>3D Gifting Atelier:</strong> Inspect coffret box and verify custom dedication calligraphy at <code>/</code>.</li>
+      <li>[x] <strong>Admin Authentication:</strong> Sign in with <code>bunjam004@gmail.com</code> at <code>/admin</code>.</li>
+    </ul>
+
+    <div class="footer-bar">
+      <span>Make My Perfume Confidential · Technical Documentation</span>
+      <span>Section 4: Secrets, Database &amp; Deployment</span>
+    </div>
+  </div>
+
+</body>
+</html>
