@@ -22,7 +22,7 @@ const PRODUCT_SELECT = `
   product_variants ( id, sku, size_ml, label, price_inr, compare_at_inr, is_active, inventory ( availability ) ),
   product_categories ( categories ( slug, name, kind, filter_value ) ),
   product_scent_families ( scent_families ( name ) ),
-  product_images ( url, alt_text, sort_order )
+  product_images ( storage_path, url, alt_text, sort_order )
 `;
 
 type Num = number | string;
@@ -55,7 +55,7 @@ export interface ProductRow {
   }> | null;
   product_categories: Array<{ categories: { slug: string; name?: string; kind: string; filter_value: string | null } | null }> | null;
   product_scent_families: Array<{ scent_families: { name: string } | null }> | null;
-  product_images: Array<{ url: string | null; alt_text: string | null; sort_order: number }> | null;
+  product_images: Array<{ storage_path?: string | null; url: string | null; alt_text: string | null; sort_order: number }> | null;
 }
 
 export interface SaleRow {
@@ -120,12 +120,22 @@ export function toProduct(row: ProductRow, sales: ReadonlyMap<string, SaleRow> =
     .filter((n): n is string => Boolean(n))
     .sort((a, b) => CANONICAL_FAMILIES.indexOf(a) - CANONICAL_FAMILIES.indexOf(b));
 
-  const sortedImages = [...(row.product_images ?? [])].filter((i) => i.url).sort((a, b) => a.sort_order - b.sort_order);
+  const sortedImages = [...(row.product_images ?? [])]
+    .map((img) => {
+      let url = img.url;
+      if (!url && img.storage_path) {
+        url = img.storage_path.startsWith('/') ? img.storage_path : `/${img.storage_path}`;
+      }
+      return { ...img, url };
+    })
+    .filter((i): i is typeof i & { url: string } => Boolean(i.url))
+    .sort((a, b) => a.sort_order - b.sort_order);
+
   const primaryImg = sortedImages[0];
   let resolvedImage: { src: string; srcSet: string; alt: string } | null = null;
   if (primaryImg?.url) {
-    const img480 = sortedImages.find((i) => i.url?.includes('-480.webp'))?.url;
-    const img960 = sortedImages.find((i) => i.url?.includes('-960.webp'))?.url;
+    const img480 = sortedImages.find((i) => i.url.includes('-480.webp'))?.url;
+    const img960 = sortedImages.find((i) => i.url.includes('-960.webp'))?.url;
     let srcSet = primaryImg.url;
     if (img480 && img960) {
       srcSet = `${img480} 480w, ${img960} 960w`;
