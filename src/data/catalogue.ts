@@ -16,7 +16,7 @@ export function catalogueSource(): CatalogueSource {
 }
 
 const PRODUCT_SELECT = `
-  id, slug, title, tagline, description, notes, product_type, fragrance_type_id,
+  id, slug, product_key, title, tagline, description, notes, product_type, fragrance_type_id,
   is_featured, is_trending, is_signature, is_best_seller, popularity_score, availability, published_at,
   fragrance_types ( slug, name ),
   product_variants ( id, sku, size_ml, label, price_inr, compare_at_inr, is_active, inventory ( availability ) ),
@@ -29,6 +29,7 @@ type Num = number | string;
 export interface ProductRow {
   id: string;
   slug: string | null;
+  product_key?: string | null;
   title: string | null;
   tagline?: string | null;
   description: string | null;
@@ -148,6 +149,12 @@ export function toProduct(row: ProductRow, sales: ReadonlyMap<string, SaleRow> =
       src: img960 || primaryImg.url,
       srcSet,
       alt: primaryImg.alt_text || row.title,
+    };
+  } else if (row.product_key) {
+    resolvedImage = {
+      src: `/perfumes/${row.product_key}-960.webp`,
+      srcSet: `/perfumes/${row.product_key}-480.webp 480w, /perfumes/${row.product_key}-960.webp 960w`,
+      alt: `${row.title} studio bottle photography`,
     };
   }
   registerRemoteImage(row.slug, resolvedImage);
