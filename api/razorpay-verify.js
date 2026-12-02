@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { fetchWithTimeout, parseJsonBody, timingSafeEqualText, verifySupabaseCaller } from './_utils.js';
+import { fetchWithTimeout, getSupabaseServiceKey, getSupabaseUrl, parseJsonBody, timingSafeEqualText, verifySupabaseCaller } from './_utils.js';
 
 /**
  * Synchronous Checkout Signature Verification (/api/razorpay-verify).
@@ -26,8 +26,8 @@ export async function verifyRazorpayCheckoutPayload(body, env = process.env, fet
   }
 
   const keySecret = (env.RAZORPAY_KEY_SECRET || '').trim();
-  const supabaseUrl = (env.SUPABASE_PROJECT_URL || '').replace(/\/+$/, '');
-  const serviceKey = (env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  const supabaseUrl = getSupabaseUrl(env);
+  const serviceKey = getSupabaseServiceKey(env);
   if (!keySecret || !supabaseUrl || !serviceKey) {
     return { statusCode: 503, payload: { ok: false, configured: false, error: 'Razorpay verification is not configured on the server.' } };
   }

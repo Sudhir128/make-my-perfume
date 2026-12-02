@@ -71,13 +71,41 @@ export function timingSafeEqualText(a, b) {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
+export function getSupabaseUrl(env = process.env) {
+  return (
+    env.SUPABASE_PROJECT_URL ||
+    env.SUPABASE_URL ||
+    env.NEXT_PUBLIC_SUPABASE_URL ||
+    env.VITE_SUPABASE_URL ||
+    ''
+  )
+    .trim()
+    .replace(/\/+$/, '');
+}
+
+export function getSupabaseAnonKey(env = process.env) {
+  return (
+    env.SUPABASE_ANON_KEY ||
+    env.SUPABASE_PUBLISHABLE_KEY ||
+    env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+    env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+    env.VITE_SUPABASE_ANON_KEY ||
+    env.VITE_SUPABASE_PUBLISHABLE_DEFAULT_KEY ||
+    ''
+  ).trim();
+}
+
+export function getSupabaseServiceKey(env = process.env) {
+  return (env.SUPABASE_SERVICE_ROLE_KEY || env.SUPABASE_SECRET_KEY || '').trim();
+}
+
 /**
  * Verifies caller Supabase Auth JWT and optional admin status against `admin_users`.
  */
 export async function verifySupabaseCaller(authHeader, env = process.env, fetchImpl = fetch) {
-  const supabaseUrl = (env.SUPABASE_PROJECT_URL || '').replace(/\/+$/, '');
-  const anonKey = (env.SUPABASE_ANON_KEY || '').trim();
-  const serviceKey = (env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  const supabaseUrl = getSupabaseUrl(env);
+  const anonKey = getSupabaseAnonKey(env);
+  const serviceKey = getSupabaseServiceKey(env);
   const configured = Boolean(supabaseUrl && serviceKey);
 
   const token =

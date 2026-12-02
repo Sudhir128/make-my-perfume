@@ -153,10 +153,18 @@ function runtimeConfigPlugin(): Plugin {
       const initialAdminLocked = Boolean((process.env.INITIAL_ADMIN_EMAIL || env.INITIAL_ADMIN_EMAIL || '').trim());
 
       const config = {
-        projectUrl: process.env.SUPABASE_PROJECT_URL || env.SUPABASE_PROJECT_URL || env.VITE_SUPABASE_URL || '',
+        projectUrl:
+          process.env.SUPABASE_PROJECT_URL ||
+          env.SUPABASE_PROJECT_URL ||
+          process.env.SUPABASE_URL ||
+          env.SUPABASE_URL ||
+          env.VITE_SUPABASE_URL ||
+          '',
         anonKey:
           process.env.SUPABASE_ANON_KEY ||
           env.SUPABASE_ANON_KEY ||
+          process.env.SUPABASE_PUBLISHABLE_KEY ||
+          env.SUPABASE_PUBLISHABLE_KEY ||
           env.VITE_SUPABASE_ANON_KEY ||
           env.VITE_SUPABASE_PUBLISHABLE_DEFAULT_KEY ||
           '',

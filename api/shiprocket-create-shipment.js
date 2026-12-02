@@ -1,4 +1,4 @@
-import { fetchWithTimeout, parseJsonBody, verifySupabaseCaller } from './_utils.js';
+import { fetchWithTimeout, getSupabaseServiceKey, getSupabaseUrl, parseJsonBody, verifySupabaseCaller } from './_utils.js';
 
 /**
  * Admin-authenticated Shiprocket 3PL Shipment Creation (/api/shiprocket-create-shipment).
@@ -35,8 +35,8 @@ export async function createShiprocketShipmentPayload(body, env = process.env, f
 
   let { orderNumber, orderDate, customerName, customerEmail, customerPhone, shippingAddress, city, state, pincode, paymentMethod, subtotalInr, items } =
     body || {};
-  const supabaseUrl = (env.SUPABASE_PROJECT_URL || '').replace(/\/+$/, '');
-  const serviceKey = (env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  const supabaseUrl = getSupabaseUrl(env);
+  const serviceKey = getSupabaseServiceKey(env);
 
   if (body?.orderId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(body.orderId))) {
     const oRes = await fetchWithTimeout(

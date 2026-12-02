@@ -2,6 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
+import { buildRuntimeConfig } from '../api/config.js';
+import { getSupabaseAnonKey, getSupabaseServiceKey, getSupabaseUrl } from '../api/_utils.js';
 import { createRazorpayOrderPayload } from '../api/razorpay-create-order.js';
 import { verifyRazorpayCheckoutPayload, verifyRazorpayCheckoutSignature } from '../api/razorpay-verify.js';
 import { processRazorpayWebhook, verifyRazorpayWebhookSignature } from '../api/razorpay-webhook.js';
@@ -341,5 +343,24 @@ describe('Phase 4 Publish Planner, D2 Hybrid Bottles & SQL Hardening Invariants'
     expect(hardenMig).toContain('create or replace function public.escape_html');
     expect(hardenMig).toContain('service_publish_catalog_batch');
     expect(hardenMig).toContain('release_unpaid_razorpay_order');
+  });
+
+  it('resolves modern Supabase publishable/secret keys and URL aliases in api/config and handlers', () => {
+    const modernEnv = {
+      SUPABASE_URL: 'https://modern.supabase.co/',
+      SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_demo_123',
+      SUPABASE_SECRET_KEY: 'sb_secret_demo_456',
+      RAZORPAY_KEY_ID: 'rzp_test_1',
+      INITIAL_ADMIN_EMAIL: 'owner@example.com',
+    };
+    expect(getSupabaseUrl(modernEnv)).toBe('https://modern.supabase.co');
+    expect(getSupabaseAnonKey(modernEnv)).toBe('sb_publishable_demo_123');
+    expect(getSupabaseServiceKey(modernEnv)).toBe('sb_secret_demo_456');
+
+    const cfg = buildRuntimeConfig(modernEnv);
+    expect(cfg.projectUrl).toBe('https://modern.supabase.co');
+    expect(cfg.anonKey).toBe('sb_publishable_demo_123');
+    expect(cfg.razorpayKeyId).toBe('rzp_test_1');
+    expect(cfg.initialAdminLocked).toBe(true);
   });
 });

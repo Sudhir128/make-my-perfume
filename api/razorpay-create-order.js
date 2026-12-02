@@ -1,4 +1,4 @@
-import { fetchWithTimeout, parseJsonBody, verifySupabaseCaller } from './_utils.js';
+import { fetchWithTimeout, getSupabaseServiceKey, getSupabaseUrl, parseJsonBody, verifySupabaseCaller } from './_utils.js';
 
 /**
  * Serverless Razorpay Order Creation (/api/razorpay-create-order).
@@ -17,8 +17,8 @@ export async function createRazorpayOrderPayload(body, env = process.env, fetchI
 
   const keyId = (env.RAZORPAY_KEY_ID || env.VITE_RAZORPAY_KEY_ID || '').trim();
   const keySecret = (env.RAZORPAY_KEY_SECRET || '').trim();
-  const supabaseUrl = (env.SUPABASE_PROJECT_URL || '').replace(/\/+$/, '');
-  const serviceKey = (env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  const supabaseUrl = getSupabaseUrl(env);
+  const serviceKey = getSupabaseServiceKey(env);
 
   if (!keyId || !keySecret || !supabaseUrl || !serviceKey) {
     return {

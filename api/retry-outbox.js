@@ -1,5 +1,5 @@
 import { dispatchInvoiceEmailPayload } from './send-invoice.js';
-import { fetchWithTimeout, timingSafeEqualText, verifySupabaseCaller } from './_utils.js';
+import { fetchWithTimeout, getSupabaseServiceKey, getSupabaseUrl, timingSafeEqualText, verifySupabaseCaller } from './_utils.js';
 
 /**
  * Cron / Admin Email Outbox Batch Retry Worker (/api/retry-outbox).
@@ -8,8 +8,8 @@ import { fetchWithTimeout, timingSafeEqualText, verifySupabaseCaller } from './_
  */
 export async function retryPendingOutbox(authHeader, env = process.env, fetchImpl = fetch) {
   const cronSecret = (env.CRON_SECRET || '').trim();
-  const supabaseUrl = (env.SUPABASE_PROJECT_URL || '').replace(/\/+$/, '');
-  const serviceKey = (env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  const supabaseUrl = getSupabaseUrl(env);
+  const serviceKey = getSupabaseServiceKey(env);
 
   if (!supabaseUrl || !serviceKey) {
     return { statusCode: 503, payload: { ok: false, configured: false, error: 'Supabase service credentials required.' } };

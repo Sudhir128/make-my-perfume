@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { dispatchInvoiceEmailPayload } from './send-invoice.js';
-import { fetchWithTimeout, readRawBodyWithLimit, timingSafeEqualText } from './_utils.js';
+import { fetchWithTimeout, getSupabaseServiceKey, getSupabaseUrl, readRawBodyWithLimit, timingSafeEqualText } from './_utils.js';
 
 export const config = {
   api: {
@@ -26,8 +26,8 @@ export function verifyRazorpayWebhookSignature(rawBody, signatureHeader, secret)
  */
 export async function processRazorpayWebhook(rawBody, signatureHeader, env = process.env, fetchImpl = fetch) {
   const webhookSecret = (env.RAZORPAY_WEBHOOK_SECRET || '').trim();
-  const supabaseUrl = (env.SUPABASE_PROJECT_URL || '').replace(/\/+$/, '');
-  const serviceKey = (env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  const supabaseUrl = getSupabaseUrl(env);
+  const serviceKey = getSupabaseServiceKey(env);
 
   if (!webhookSecret || !supabaseUrl || !serviceKey) {
     return {

@@ -1,4 +1,4 @@
-import { fetchWithTimeout, parseJsonBody, verifySupabaseCaller } from './_utils.js';
+import { fetchWithTimeout, getSupabaseServiceKey, getSupabaseUrl, parseJsonBody, verifySupabaseCaller } from './_utils.js';
 
 /**
  * Server-side email & invoice dispatcher (/api/send-invoice).
@@ -71,8 +71,8 @@ async function markEmailStatus(supabaseUrl, serviceKey, fetchImpl, { orderId, ou
 }
 
 export async function dispatchInvoiceEmailPayload(body, env = process.env, fetchImpl = fetch, authHeader = '') {
-  const supabaseUrl = (env.SUPABASE_PROJECT_URL || '').replace(/\/+$/, '');
-  const serviceKey = (env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  const supabaseUrl = getSupabaseUrl(env);
+  const serviceKey = getSupabaseServiceKey(env);
   const resendKey = (env.RESEND_API_KEY || '').trim();
   const sendgridKey = (env.SENDGRID_API_KEY || '').trim();
   const interaktKey = (env.INTERAKT_API_KEY || '').trim();
