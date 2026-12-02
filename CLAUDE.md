@@ -710,14 +710,15 @@ Do not declare production readiness without explicit owner acceptance.
 
 # 17. CURRENT PROJECT STATE
 
-Verified on 10 November 2026:
+Updated on 28 November 2026:
 
-- Implemented and verified against remote Supabase: Phase A schema (4 migrations applied; table, RLS, grant, view and policy checks; `anon` and `authenticated` roles tested on the live database; security and performance advisors run, no warnings or errors); Phase B staging (live row counts and idempotent re-run).
-- Implemented and tested locally: category architecture, Supabase catalogue reads with fallback, size selection and sale display on the product page, Latest Arrivals and On Sale carousels. 110 unit tests and 110 end-to-end tests pass.
-- Pending owner approval: publishing any product; display names for staged products (the workbook names real designer brands); audience, Inspired and scent-family assignments; prices and stock confirmation; images.
-- Not implemented: authentication, checkout, payments, orders, administrative tooling, the `/make` builder (still Coming Soon), production deployment. The Vercel `api/config.js` function exists but is not deployed, and the deployment needs `SUPABASE_PROJECT_URL` and `SUPABASE_ANON_KEY` set.
-- Existing UI preserved: homepage, collection and product pages are pixel-identical below the header at 1440 px and 390 px; only the header links changed.
-- Nothing committed or pushed. Production deployment not approved.
+- Implemented and verified against remote Supabase (legacy baseline from 10 Nov 2026): initial Phase A schema and Phase B legacy workbook staging (`36` legacy items).
+- Implemented and verified locally (28 Nov 2026 — offline/mocked until remote migrations & `.env.local` are connected):
+  - **Security & Payment Hardening**: [20261128000200_production_hardening_and_variant_labels.sql](file:///e:/makemyperfume/make-my-perfume/supabase/migrations/20261128000200_production_hardening_and_variant_labels.sql) (admin-only `product-images` storage policies, revoked client access to `mark_order_email_status`, HTML escaping in invoice SQL templates, `trg_hold_razorpay_outbox` until verified payment, `service_publish_catalog_batch`, `product_variants.label`), fail-closed JWT/ownership checks across [api/razorpay-create-order.js](file:///e:/makemyperfume/make-my-perfume/api/razorpay-create-order.js), [api/razorpay-verify.js](file:///e:/makemyperfume/make-my-perfume/api/razorpay-verify.js), [api/razorpay-webhook.js](file:///e:/makemyperfume/make-my-perfume/api/razorpay-webhook.js), [api/send-invoice.js](file:///e:/makemyperfume/make-my-perfume/api/send-invoice.js), [api/shiprocket-create-shipment.js](file:///e:/makemyperfume/make-my-perfume/api/shiprocket-create-shipment.js), and [api/retry-outbox.js](file:///e:/makemyperfume/make-my-perfume/api/retry-outbox.js), plus [vercel.json](file:///e:/makemyperfume/make-my-perfume/vercel.json).
+  - **Storefront, Customizer, Invoicing & Legal Pages**: Razorpay attempt reuse/cancel recovery in `Bag.tsx` and `Make.tsx`, UTF-8 byte-accurate PDF xref tables (`src/lib/pdf.ts`), Version 6 QR matrices (`src/lib/qr.ts`), Indian 2-letter state GST codes (`src/lib/gst.ts`), sandboxed `iframe srcDoc` printing (`src/lib/invoice.ts`), admin image upload hardening (`src/lib/storage.ts`), and Chennai studio/legal pages (`/about`, `/store-locator`, `/faqs`, `/privacy-policy`, `/terms`, `/shipping-policy`, `/refund-policy`).
+  - **Catalog Pipeline (`D1`–`D5` Locked)**: Skipped `STOCK NEW.xlsx` (`D1`), clean `STOCK.xlsx` master staged to `178` products / `880` variants with `"Inspired by"` titles (`D3`), explicit Oil/EDP concentration labels (`D4`), `'preorder'` stock handling (`D5`), `178/178` real Top/Heart/Base note pyramids (`fragrance-catalog-profiles.json`), and trademark-safe Make My Perfume studio & botanical `480w`/`960w` WebP photography (`build-brand-catalog-images.mjs` across `13` scent archetypes) prepared in `8` publish batches.
+- Remaining live-ops cutover (blocked until `.env.local` + client secrets): supply Supabase/Razorpay/Resend/`CRON_SECRET` env vars and optional `SELLER_GSTIN` in `.env.local` and Vercel, push pending migrations in `supabase/migrations/` to remote Supabase, run `node scripts/bootstrap-admin.mjs`, and execute `node scripts/publish-catalog.mjs --apply --upload-images --naming=inspired --batch-size=25`.
+- Nothing committed or pushed without explicit owner instruction.
 
 These are facts as of the date above, not permanent assumptions.
 

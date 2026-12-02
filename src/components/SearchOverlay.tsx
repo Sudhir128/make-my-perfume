@@ -44,8 +44,9 @@ export function SearchOverlay({ open, onClose, initialQuery = '' }: SearchOverla
   const [products, setProducts] = useState<Product[]>([]);
   const [q, setQ] = useState(initialQuery);
 
-  // Load latest catalogue products when mounted or opened
+  // Load latest catalogue products only when search overlay is opened
   useEffect(() => {
+    if (!open) return;
     let cancelled = false;
     listProducts()
       .then((res) => {
@@ -217,7 +218,7 @@ export function SearchOverlay({ open, onClose, initialQuery = '' }: SearchOverla
 
                 <ul className={styles.resultsList} role="list" aria-label="Current favourite fragrances">
                   {currentFavourites.map((p) => {
-                    const photo = productImage(p.slug);
+                    const photo = p.image ?? productImage(p.slug);
                     const leadNotes = [...(p.notes?.top ?? []), ...(p.notes?.heart ?? [])].slice(0, 3).join(' · ');
                     return (
                       <li key={p.slug}>
@@ -263,9 +264,10 @@ export function SearchOverlay({ open, onClose, initialQuery = '' }: SearchOverla
                 </div>
 
                 {matches.length > 0 ? (
-                  <ul className={styles.resultsList} role="list" aria-label="Search results">
-                    {matches.map((p) => {
-                      const photo = productImage(p.slug);
+                  <>
+                    <ul className={styles.resultsList} role="list" aria-label="Search results">
+                      {matches.slice(0, 12).map((p) => {
+                        const photo = p.image ?? productImage(p.slug);
                       const allNotes = [...(p.notes?.top ?? []), ...(p.notes?.heart ?? []), ...(p.notes?.base ?? [])].slice(0, 4).join(' · ');
                       return (
                         <li key={p.slug}>
@@ -298,7 +300,19 @@ export function SearchOverlay({ open, onClose, initialQuery = '' }: SearchOverla
                         </li>
                       );
                     })}
-                  </ul>
+                    </ul>
+                    {matches.length > 12 && (
+                      <div style={{ marginTop: '0.75rem', textAlign: 'center' }}>
+                        <Link
+                          to={`/collection?q=${encodeURIComponent(q.trim())}`}
+                          className={styles.viewAllLink}
+                          onClick={onClose}
+                        >
+                          View all {matches.length} matching fragrances &rarr;
+                        </Link>
+                      </div>
+                    )}
+                  </>
                 ) : (
                   <div className={styles.emptyState}>
                     <p className={styles.emptyTitle}>No exact match found</p>

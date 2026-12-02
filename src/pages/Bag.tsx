@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
-import { CheckCircle2, Copy, Download, Mail, Printer, QrCode, Smartphone, Trash2, Truck, X } from 'lucide-react';
+import { CheckCircle2, Copy, CreditCard, Download, Mail, PenTool, Printer, QrCode, Smartphone, Trash2, Truck, X } from 'lucide-react';
 import { trackSiteActivity } from '../data/activity';
-import { placeCustomerOrder, type PaymentMethod } from '../data/orders';
+import { dispatchInvoiceEmail, placeCustomerOrder, type PaymentMethod } from '../data/orders';
 import { productImage } from '../data/productImages';
 import { formatINR } from '../lib/format';
 import { downloadInvoiceHtml, downloadInvoicePdf, printInvoiceHtml } from '../lib/invoice';
 import { itemCount, subtotal } from '../lib/pricing';
 import { generateQrMatrix } from '../lib/qr';
+import { openRazorpayCheckout, releaseUnpaidRazorpayOrder, requestRazorpayOrder, verifyRazorpayPayment } from '../lib/razorpay';
 import { getSupabaseConfig } from '../lib/supabaseConfig';
 import { useBag } from '../store/bag';
 import { useCustomerAuth } from '../store/customerAuth';
@@ -44,6 +45,7 @@ export default function Bag() {
   const [errors, setErrors] = useState<CheckoutErrors>({});
   const [submitting, setSubmitting] = useState(false);
   const [receipt, setReceipt] = useState<PlacedOrderReceipt | null>(null);
+  const pendingRazorpayRef = useRef<PlacedOrderReceipt | null>(null);
   const customerUser = useCustomerAuth((s) => s.user);
   const initCustomerAuth = useCustomerAuth((s) => s.init);
   const signInCustomer = useCustomerAuth((s) => s.signIn);
@@ -61,6 +63,7 @@ export default function Bag() {
     vpa: 'makemyperfume@upi',
     name: 'Make My Perfume',
   });
+  const [razorpayEnabled, setRazorpayEnabled] = useState(false);
 
   useEffect(() => {
     void initCustomerAuth();
@@ -83,6 +86,9 @@ export default function Bag() {
             vpa: cfg.merchantUpiId || 'makemyperfume@upi',
             name: cfg.merchantName || 'Make My Perfume',
           });
+        }
+        if (cfg.razorpayKeyId) {
+          setRazorpayEnabled(true);
         }
       })
       .catch(() => {});
@@ -173,18 +179,49 @@ export default function Bag() {
 
     setSubmitting(true);
     try {
-      const placed = await placeCustomerOrder({
-        customerName: form.name,
-        customerEmail: form.email,
-        customerPhone: form.phone,
-        shippingAddress: form.address,
-        city: form.city,
-        state: form.state,
-        pincode: form.pincode,
-        paymentMethod,
-        upiReference: paymentMethod === 'upi' ? upiReference : undefined,
-        items: lines,
-      });
+      let placed: PlacedOrderReceipt;
+      if (paymentMethod === 'razorpay' && pendingRazorpayRef.current) {
+        placed = pendingRazorpayRef.current;
+      } else {
+        if (pendingRazorpayRef.current) {
+          await releaseUnpaidRazorpayOrder(pendingRazorpayRef.current.orderId);
+          pendingRazorpayRef.current = null;
+        }
+        placed = await placeCustomerOrder({
+          customerName: form.name,
+          customerEmail: form.email,
+          customerPhone: form.phone,
+          shippingAddress: form.address,
+          city: form.city,
+          state: form.state,
+          pincode: form.pincode,
+          paymentMethod,
+          upiReference: paymentMethod === 'upi' ? upiReference : undefined,
+          items: lines,
+        });
+      }
+
+      if (paymentMethod === 'razorpay') {
+        pendingRazorpayRef.current = placed;
+        const rpOrder = await requestRazorpayOrder(placed.orderId);
+        const rpSuccess = await openRazorpayCheckout(rpOrder);
+        await verifyRazorpayPayment(placed.orderId, rpSuccess);
+        placed.paymentStatus = 'paid';
+        pendingRazorpayRef.current = null;
+        const emailRes = await dispatchInvoiceEmail({
+          orderId: placed.orderId,
+          outboxId: placed.outboxId,
+          orderNumber: placed.orderNumber,
+          invoiceNumber: placed.invoiceNumber,
+          recipientEmail: placed.customerEmail,
+          recipientName: placed.customerName,
+          recipientPhone: form.phone.trim(),
+          invoiceHtml: placed.invoiceHtml,
+        });
+        placed.emailStatus = emailRes.status;
+        placed.emailMessage = emailRes.message;
+      }
+
       saveProfile(form);
       addOrder(placed);
       clearBag();
@@ -220,7 +257,11 @@ export default function Bag() {
           </h1>
           <p className={styles.confirmMeta}>
             Order <strong>{receipt.orderNumber}</strong> &middot; Invoice <strong>{receipt.invoiceNumber}</strong> &middot;{' '}
-            {receipt.paymentMethod === 'upi' ? `UPI (${receipt.upiReference})` : 'Cash on Delivery (COD)'}
+            {receipt.paymentMethod === 'upi'
+              ? `UPI (${receipt.upiReference})`
+              : receipt.paymentMethod === 'razorpay'
+                ? 'Online Payment (Razorpay)'
+                : 'Cash on Delivery (COD)'}
           </p>
           <div className={styles.emailNotice}>
             <Mail size={18} strokeWidth={1.5} aria-hidden="true" />
@@ -296,6 +337,12 @@ export default function Bag() {
                     <h2 className={styles.lineName}>
                       <Link to={`/product/${l.slug}`}>{l.name}</Link>
                     </h2>
+                    {l.personalisation && (
+                      <p className={styles.linePersonalisation}>
+                        <PenTool size={13} aria-hidden="true" />
+                        <span>Inscription: <strong>&ldquo;{l.personalisation}&rdquo;</strong></span>
+                      </p>
+                    )}
                     <p className={styles.muted}>
                       {l.sizeMl} ml · <span className="tabular">{formatINR(l.unitPrice)}</span> each
                     </p>
@@ -589,6 +636,23 @@ export default function Bag() {
                     <span>Scan QR or pay via UPI ID &amp; enter transaction UTR below.</span>
                   </div>
                 </label>
+
+                {razorpayEnabled && (
+                  <label className={styles.payCard}>
+                    <input
+                      type="radio"
+                      name="paymentMethod"
+                      value="razorpay"
+                      checked={paymentMethod === 'razorpay'}
+                      onChange={() => setPaymentMethod('razorpay')}
+                    />
+                    <CreditCard size={18} strokeWidth={1.5} aria-hidden="true" />
+                    <div>
+                      <strong>Online Payment (UPI, Cards &amp; Netbanking)</strong>
+                      <span>Instant verified checkout powered by Razorpay.</span>
+                    </div>
+                  </label>
+                )}
               </div>
             </fieldset>
 

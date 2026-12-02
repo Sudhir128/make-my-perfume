@@ -1,15 +1,24 @@
 import { useMemo, useRef, useState } from 'react';
 import { NarrativeStage } from '../narrative/NarrativeStage';
 import { Link, useLoaderData } from 'react-router';
+import { Moon, Sun } from 'lucide-react';
 import type { Product } from '../data/catalog';
-import type { CarouselItem } from '../data/selections';
+import {
+  curatedMoodGroups,
+  dualSpotlight,
+  drydownShowcase,
+  narrativeShowcase,
+  type CarouselItem,
+  type ScentMoodKey,
+} from '../data/selections';
 import { listFamilies, listHomepageCarousels, listProducts } from '../data/repository';
 import { useNarrativeTier } from '../narrative/useNarrativeTier';
 import { Botanical } from '../components/Botanical';
 import { BottlePreview } from '../components/BottlePreview';
-import { ButtonAnchor, ButtonLink } from '../components/Button';
+import { Button, ButtonAnchor, ButtonLink } from '../components/Button';
 import { CollectionBottle } from '../components/CollectionBottle';
 import { Drydown } from '../components/Drydown';
+import { Interactive3DGifting } from '../components/Interactive3DGifting';
 import { NoteGlyph } from '../components/NoteGlyph';
 import { FamilyRing } from '../components/FamilyRing';
 import { ImageryPending } from '../components/ImageryPending';
@@ -18,6 +27,8 @@ import { MistField } from '../components/MistField';
 import { ProductCard } from '../components/ProductCard';
 import { ProductCarousel } from '../components/ProductCarousel';
 import { Reveal } from '../components/Reveal';
+import { useBag } from '../store/bag';
+import { useToast } from '../store/toast';
 import { useMedia, useScrollProgress } from '../scroll/useScrollProgress';
 import sunflowers800 from '../assets/editorial/sunflowers-800.webp';
 import sunflowers1400 from '../assets/editorial/sunflowers-1400.webp';
@@ -29,8 +40,6 @@ export async function loader() {
   const [products, families, carousels] = await Promise.all([listProducts(), listFamilies(), listHomepageCarousels()]);
   return { products, families, carousels };
 }
-
-const NAME_MAX = 18;
 
 /** Mood lines from the previous site's scent tiles (only these three had them). */
 const FAMILY_MOOD: Record<string, string> = {
@@ -58,10 +67,13 @@ export default function Home() {
       onSale: CarouselItem[];
     };
   };
-  const [name, setName] = useState('');
   const [carouselTab, setCarouselTab] = useState<'trending' | 'newArrivals' | 'onSale' | 'signature'>('trending');
+  const [activeMoodKey, setActiveMoodKey] = useState<ScentMoodKey>('fresh-marine');
   const { tier, fail } = useNarrativeTier();
   const sequence = useRef<HTMLDivElement>(null);
+
+  const addProduct = useBag((s) => s.addProduct);
+  const showToast = useToast((s) => s.show);
 
   const hero = useRef<HTMLElement>(null);
   const desktop = useMedia('(min-width: 900px)');
@@ -71,6 +83,14 @@ export default function Home() {
   const familyItems = useMemo(
     () => families.map((family) => ({ family, scent: products.find((p) => p.collection === family)?.name ?? '' })),
     [families, products],
+  );
+  const showcaseSix = useMemo(() => narrativeShowcase(products), [products]);
+  const drydownSix = useMemo(() => drydownShowcase(products), [products]);
+  const spotlight = useMemo(() => dualSpotlight(products), [products]);
+  const moodGroups = useMemo(() => curatedMoodGroups(products), [products]);
+  const activeMoodGroup = useMemo(
+    () => moodGroups.find((m) => m.key === activeMoodKey) ?? moodGroups[0],
+    [moodGroups, activeMoodKey],
   );
 
   const carouselTabs = useMemo(
@@ -198,7 +218,7 @@ export default function Home() {
               </h2>
             </Reveal>
             <ul ref={cards} className={styles.cards}>
-              {products.map((p) => (
+              {showcaseSix.map((p) => (
                 <li key={p.slug} data-active-key={p.slug}>
                   <ProductCard product={p} compact />
                 </li>
@@ -207,7 +227,7 @@ export default function Home() {
           </div>
           <div className={styles.bottleColumn} data-scene-slot="bottle">
             <div className={styles.bottleSticky}>
-              <CollectionBottle cards={cards} products={products} />
+              <CollectionBottle cards={cards} products={showcaseSix} />
             </div>
           </div>
         </div>
@@ -253,7 +273,7 @@ export default function Home() {
       </div>
 
       {/* ── The Drydown (existing signature section) ─────────────────── */}
-      <Drydown products={products} />
+      <Drydown products={drydownSix} />
 
       {/* ── Explore scents: every family, one tile each ──────────────── */}
       <section className={`${styles.explore} page-width`} aria-labelledby="explore-title">
@@ -289,7 +309,7 @@ export default function Home() {
 
       {/* ── Featured Multi-Collection Carousel (Trending, New Arrivals, Sale) ── */}
       <ProductCarousel
-        eyebrow={activeCarousel.eyebrow}
+        eyebrow="Curated Masterpieces"
         title={activeCarousel.title}
         accentWord={activeCarousel.accentWord}
         items={activeCarousel.items}
@@ -299,119 +319,173 @@ export default function Home() {
         onTabChange={(id) => setCarouselTab(id as any)}
       />
 
-      {/* ── Trending Fragrances Showcase (prominently displayed) ────── */}
-      <section className={`${styles.trendingSection} page-width`} aria-labelledby="trending-title">
-        <Reveal as="header" className={styles.sectionHeadRow}>
-          <div>
-            <p className="eyebrow eyebrow--lead">In High Demand</p>
-            <h2 id="trending-title" className={styles.h2}>
-              Trending <em>perfumes.</em>
-            </h2>
+      {/* ── 1. Editorial Dual Spotlight Spread: Day vs Night Harmonies ── */}
+      {spotlight && (
+        <section className={`${styles.dualSection} page-width`} aria-labelledby="dual-title">
+          <Reveal as="header" className={styles.sectionHeadRow}>
+            <div>
+              <p className="eyebrow eyebrow--lead">Editorial Contrasts</p>
+              <h2 id="dual-title" className={styles.h2}>
+                Day & Night <em>harmonies.</em>
+              </h2>
+            </div>
+            <ButtonLink to="/collection" variant="quiet" arrow>
+              Explore all 178 compositions
+            </ButtonLink>
+          </Reveal>
+          <div className={styles.dualGrid}>
+            {/* Solar Day Card */}
+            <article className={styles.dualCard}>
+              <div className={styles.dualImageCol}>
+                {spotlight.solar.image ? (
+                  <img
+                    className={styles.dualPhoto}
+                    src={spotlight.solar.image.src}
+                    srcSet={spotlight.solar.image.srcSet}
+                    alt={spotlight.solar.name}
+                    loading="lazy"
+                  />
+                ) : (
+                  <ImageryPending subject={spotlight.solar.name} family="Aquatic" shape="shoulder" ratio="1 / 1" />
+                )}
+              </div>
+              <div className={styles.dualContent}>
+                <span className={styles.dualTimeBadge}>
+                  <Sun size={14} /> Solar Day · Crisp & Electric
+                </span>
+                <Link to={`/product/${spotlight.solar.slug}`} className={styles.dualTitle}>
+                  {spotlight.solar.name}
+                </Link>
+                <p className={styles.dualQuote}>
+                  "A brisk breath of Mediterranean grapefruit, Italian neroli, and sun-warmed white cedar."
+                </p>
+                <div className={styles.dualNotes}>
+                  {(spotlight.solar.notes.top.length ? spotlight.solar.notes.top : ['Grapefruit', 'Neroli', 'White Cedar']).map(
+                    (note) => (
+                      <span key={note} className={styles.dualNoteTag}>
+                        {note}
+                      </span>
+                    ),
+                  )}
+                </div>
+                <div className={styles.dualFooter}>
+                  <span className={styles.dualPrice}>₹{spotlight.solar.price}</span>
+                  <Button
+                    variant="quiet"
+                    onClick={() => {
+                      addProduct(spotlight.solar);
+                      showToast(`Added ${spotlight.solar.name} to your bag.`, { label: 'View bag', to: '/bag' });
+                    }}
+                  >
+                    Add to bag
+                  </Button>
+                </div>
+              </div>
+            </article>
+
+            {/* Nocturne Velvet Card */}
+            <article className={styles.dualCard}>
+              <div className={styles.dualImageCol}>
+                {spotlight.nocturne.image ? (
+                  <img
+                    className={styles.dualPhoto}
+                    src={spotlight.nocturne.image.src}
+                    srcSet={spotlight.nocturne.image.srcSet}
+                    alt={spotlight.nocturne.name}
+                    loading="lazy"
+                  />
+                ) : (
+                  <ImageryPending subject={spotlight.nocturne.name} family="Woody" shape="shoulder" ratio="1 / 1" />
+                )}
+              </div>
+              <div className={styles.dualContent}>
+                <span className={styles.dualTimeBadge}>
+                  <Moon size={14} /> Nocturne Velvet · Smoky & Opulent
+                </span>
+                <Link to={`/product/${spotlight.nocturne.slug}`} className={styles.dualTitle}>
+                  {spotlight.nocturne.name}
+                </Link>
+                <p className={styles.dualQuote}>
+                  "Smoky agarwood, aromatic cardamom, and an enveloping base of vanilla and amber resin."
+                </p>
+                <div className={styles.dualNotes}>
+                  {(spotlight.nocturne.notes.top.length ? spotlight.nocturne.notes.top : ['Agarwood', 'Cardamom', 'Amber Resin']).map(
+                    (note) => (
+                      <span key={note} className={styles.dualNoteTag}>
+                        {note}
+                      </span>
+                    ),
+                  )}
+                </div>
+                <div className={styles.dualFooter}>
+                  <span className={styles.dualPrice}>₹{spotlight.nocturne.price}</span>
+                  <Button
+                    variant="quiet"
+                    onClick={() => {
+                      addProduct(spotlight.nocturne);
+                      showToast(`Added ${spotlight.nocturne.name} to your bag.`, { label: 'View bag', to: '/bag' });
+                    }}
+                  >
+                    Add to bag
+                  </Button>
+                </div>
+              </div>
+            </article>
           </div>
-          <ButtonLink to="/collection?sort=popularity" variant="quiet" arrow>
-            View all trending
-          </ButtonLink>
-        </Reveal>
-        <ul className={styles.bestGrid}>
-          {carousels.trending.slice(0, 4).map((item) => (
-            <li key={`trending-grid-${item.product.slug}`}>
-              <ProductCard product={item.product} variant={item.variant} />
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {/* ── Dedicated Arrivals & Sale Carousels ──────────────────────── */}
-      <ProductCarousel
-        eyebrow="Just bottled"
-        title="New"
-        accentWord="arrivals."
-        items={carousels.newArrivals}
-        viewAllTo="/collection?sort=newest"
-      />
-
-      {carousels.onSale.length > 0 && (
-        <ProductCarousel
-          eyebrow="Special offer"
-          title="On"
-          accentWord="sale."
-          items={carousels.onSale}
-          viewAllTo="/collection?sort=price-asc"
-        />
+        </section>
       )}
 
-      <ProductCarousel
-        eyebrow="House editions"
-        title="Signature"
-        accentWord="perfumes."
-        items={carousels.signature}
-        viewAllTo="/collection?sort=featured"
-      />
-
-      {/* ── Best sellers ─────────────────────────────────────────────── */}
-      <section className={`${styles.bestSellers} page-width`} aria-labelledby="best-title">
-        <Reveal as="header" className={styles.sectionHeadRow}>
-          <div>
-            <p className="eyebrow eyebrow--lead">Our best sellers</p>
-            <h2 id="best-title" className={styles.h2}>
-              Loved <em>first.</em>
-            </h2>
-          </div>
-          <ButtonLink to="/collection" variant="quiet" arrow>
-            View all
-          </ButtonLink>
-        </Reveal>
-        <ul className={styles.bestGrid}>
-          {products.slice(0, 4).map((p) => (
-            <li key={p.slug}>
-              <ProductCard product={p} />
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {/* ── Make yours ───────────────────────────────────────────────── */}
-      <section id="make" className={styles.signature} aria-labelledby="make-title" tabIndex={-1}>
-        <div className={`${styles.makeInner} page-width`}>
-          <div className={styles.makeArt}>
-            <BottlePreview name={name} />
-          </div>
-          <Reveal className={styles.makeCopy}>
-            <p className="eyebrow eyebrow--lead">Make yours</p>
-            <h2 id="make-title" className={styles.h3}>
-              Make it <em>yours.</em>
-            </h2>
-            <p className={styles.makeLine}>A gift that lasts a lifetime.</p>
-            <p className={styles.body}>
-              Choose notes for each layer and the name on the label.
-            </p>
-            <div className={styles.field}>
-              <label htmlFor="label-name">Name on the label</label>
-              <input
-                id="label-name"
-                type="text"
-                maxLength={NAME_MAX}
-                autoComplete="off"
-                placeholder="Your name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                aria-describedby="label-name-hint"
-              />
-              <span id="label-name-hint" className={styles.hint}>
-                Up to {NAME_MAX} characters. Shown on the label preview.
-              </span>
+      {/* ── 2. Interactive Olfactory Mood Navigator ─────────────────── */}
+      {activeMoodGroup && (
+        <section className={`${styles.moodSection} page-width`} aria-labelledby="mood-title">
+          <Reveal as="header" className={styles.sectionHeadRow}>
+            <div>
+              <p className="eyebrow eyebrow--lead">Sensory Intentions</p>
+              <h2 id="mood-title" className={styles.h2}>
+                Navigate by <em>olfactory mood.</em>
+              </h2>
             </div>
-            <div className={styles.makeActions}>
-              <ButtonLink to={name.trim() ? `/make?name=${encodeURIComponent(name.trim())}` : '/make'}>
-                Start your blend
-              </ButtonLink>
-              <ButtonAnchor href="#collection" variant="ghost">
-                Shop the collection
-              </ButtonAnchor>
-            </div>
+            <ButtonLink to="/collection" variant="quiet" arrow>
+              View collection
+            </ButtonLink>
           </Reveal>
-        </div>
-      </section>
+
+          {/* Interactive Mood Tabs */}
+          <div className={styles.moodNav} role="tablist" aria-label="Fragrance Moods">
+            {moodGroups.map((group) => {
+              const isActive = group.key === activeMoodKey;
+              return (
+                <button
+                  key={group.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  className={[styles.moodBtn, isActive ? styles.activeMood : ''].join(' ')}
+                  onClick={() => setActiveMoodKey(group.key)}
+                >
+                  <span>{group.icon}</span>
+                  <span>{group.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Mood Tagline */}
+          <p className={styles.moodTagline}>"{activeMoodGroup.tagline}"</p>
+
+          {/* 4 Tailored, Non-repeating Fragrances for Active Mood */}
+          <ul className={styles.bestGrid}>
+            {activeMoodGroup.items.map((item) => (
+              <li key={`mood-${activeMoodGroup.key}-${item.product.slug}`}>
+                <ProductCard product={item.product} variant={item.variant} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {/* ── 3. Interactive 3D Gifting Atelier Studio ─────────────────── */}
+      <Interactive3DGifting products={products} />
     </div>
   );
 }

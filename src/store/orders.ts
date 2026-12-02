@@ -23,7 +23,7 @@ export interface PlacedOrderReceipt {
   invoiceNumber: string;
   customerName: string;
   customerEmail: string;
-  paymentMethod: 'cod' | 'upi';
+  paymentMethod: 'cod' | 'upi' | 'razorpay';
   paymentStatus: string;
   orderStatus: string;
   upiReference?: string | null;
@@ -35,6 +35,11 @@ export interface PlacedOrderReceipt {
   emailStatus: 'pending' | 'sent' | 'failed' | 'queued_no_provider';
   emailMessage?: string;
   items: PlacedOrderItem[];
+  courier_name?: string | null;
+  tracking_number?: string | null;
+  tracking_url?: string | null;
+  shipping_status?: string | null;
+  estimated_delivery_at?: string | null;
 }
 
 interface OrdersState {

@@ -6,7 +6,10 @@ import type { ReactNode } from 'react';
 import { SiteHeader } from './SiteHeader';
 import { SiteFooter } from './SiteFooter';
 import { SearchOverlay } from './SearchOverlay';
+import { Drydown } from './Drydown';
+import Collection from '../pages/Collection';
 import Profile from '../pages/Profile';
+import type { Product } from '../data/catalog';
 import { useCustomerAuth } from '../store/customerAuth';
 
 afterEach(() => {
@@ -107,6 +110,76 @@ describe('Profile customer logout confirmation', () => {
     fireEvent.click(cancelBtn);
     expect(screen.queryByText('Are you sure you want to sign out?')).toBeNull();
     expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy();
+  });
+});
+
+function makeFixtureProducts(count: number): Product[] {
+  return Array.from({ length: count }, (_, i) => ({
+    id: `prod-${i + 1}`,
+    slug: `scent-${String(i + 1).padStart(3, '0')}`,
+    name: `Scent ${i + 1}`,
+    collection: 'Oud',
+    tagline: `Tagline ${i + 1}`,
+    description: `Description ${i + 1}`,
+    price: 990 + i,
+    sizeMl: 50,
+    sku: `MMP-TEST-${i + 1}`,
+    notes: { top: ['Bergamot'], heart: ['Oud'], base: ['Amber'] },
+    provenance: { source: 'supabase', confirmed: true, ref: 'test', retrieved: '' },
+    families: ['Oud'],
+    variants: [{ sku: `MMP-TEST-${i + 1}`, sizeMl: 50, price: 990 + i }],
+  }));
+}
+
+describe('Large-catalogue scalability (Phase 1)', () => {
+  it('Collection paginates 60 products at 24 per page and advances on Show more', async () => {
+    const bulk = makeFixtureProducts(60);
+    const router = createMemoryRouter(
+      [
+        {
+          path: '/collection',
+          element: <Collection />,
+          HydrateFallback: () => null,
+          loader: () => ({
+            products: bulk,
+            families: ['Oud'],
+            categories: [],
+            fragranceTypes: [],
+            sizes: [50],
+          }),
+        },
+      ],
+      { initialEntries: ['/collection'] },
+    );
+
+    render(<RouterProvider router={router} />);
+    expect(await screen.findByText(/Showing 24 of 60 fragrances/i)).toBeTruthy();
+    const grid = document.querySelector('ul[class*="grid"]');
+    expect(grid?.querySelectorAll(':scope > li')).toHaveLength(24);
+    expect(screen.queryByRole('heading', { name: 'Scent 25' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: /Show more/i }));
+
+    expect(await screen.findByText(/Showing 48 of 60 fragrances/i)).toBeTruthy();
+    expect(grid?.querySelectorAll(':scope > li')).toHaveLength(48);
+    expect(screen.getByRole('heading', { name: 'Scent 25' })).toBeTruthy();
+  });
+
+  it('Drydown caps scent chooser radios at 6 even when given 60 products', () => {
+    Object.defineProperty(window, 'matchMedia', {
+      writable: true,
+      configurable: true,
+      value: vi.fn().mockImplementation((query: string) => ({
+        matches: false,
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })),
+    });
+
+    const bulk = makeFixtureProducts(60);
+    inRouter(<Drydown products={bulk} />);
+    expect(screen.getAllByRole('radio')).toHaveLength(6);
   });
 });
 

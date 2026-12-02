@@ -6,7 +6,8 @@ import { LAB, VIEWPORTS, disablePointerLock, measureFocusRings, measureTextContr
 const ROUTES = [
   { path: '/', name: 'home', heading: /Your scent\.\s*Your signature\./ },
   { path: '/foundation', name: 'foundation', heading: /Design\s*foundation/ },
-  { path: '/about', name: 'planned', heading: /on its way/ },
+  { path: '/careers', name: 'planned', heading: /on its way/ },
+  { path: '/privacy-policy', name: 'privacy', heading: /Privacy\s*Policy\./ },
   { path: '/no-such-page', name: 'not-found', heading: /does not exist/ },
 ];
 
@@ -125,7 +126,9 @@ test.describe('journeys', () => {
 
   test('header search goes to the collection with the query', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('searchbox', { name: 'Search fragrances' }).first().fill('vetiver');
+    await page.getByRole('button', { name: 'Search fragrances' }).first().click();
+    const overlay = page.getByRole('dialog', { name: 'Search fragrances and explore' });
+    await overlay.getByPlaceholder('Search for products & more').fill('vetiver');
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/collection\?q=vetiver$/);
   });

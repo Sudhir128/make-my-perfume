@@ -200,10 +200,13 @@ export async function measureFocusRings(page: Page, maxTabs = 60): Promise<Focus
 export async function scrollThrough(page: Page) {
   await page.evaluate(async () => {
     const step = Math.round(innerHeight * 0.7);
-    for (let y = 0; y < document.documentElement.scrollHeight; y += step) {
+    const maxY = Math.max(0, document.documentElement.scrollHeight - innerHeight);
+    for (let y = 0; y < maxY; y += step) {
       window.scrollTo(0, y);
-      await new Promise((r) => setTimeout(r, 60));
+      await new Promise((r) => setTimeout(r, 85));
     }
+    window.scrollTo(0, maxY);
+    await new Promise((r) => setTimeout(r, 120));
     window.scrollTo(0, 0);
   });
   await page.waitForTimeout(1400);

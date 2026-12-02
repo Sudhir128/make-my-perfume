@@ -162,8 +162,58 @@
 
 .orderActions {
   display: flex;
+  align-items: center;
+  flex-wrap: wrap;
   gap: var(--s-3);
+  margin-top: var(--s-2);
+}
+
+.shippingBadgeRow {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
   margin-top: var(--s-1);
+}
+
+.shippingBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.15rem 0.55rem;
+  border-radius: var(--radius-pill);
+  font-size: var(--t-xs);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+.shippingBadgeDelivered {
+  background: rgba(46, 125, 50, 0.1);
+  color: #1b5e20;
+  border: 1px solid rgba(46, 125, 50, 0.25);
+}
+
+.shippingBadgeTransit {
+  background: var(--c-band);
+  color: var(--c-gold-text);
+  border: 1px solid var(--c-line-light);
+}
+
+.courierName {
+  font-size: var(--t-xs);
+  color: var(--ink-soft);
+}
+
+.trackLink {
+  color: var(--c-gold-text);
+  font-size: var(--t-xs);
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+  margin-right: var(--s-1);
+}
+
+.trackLink:hover {
+  color: var(--ink);
 }
 
 .orderBtn {

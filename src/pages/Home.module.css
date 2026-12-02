@@ -669,6 +669,179 @@
   padding-top: var(--section);
 }
 
+/* ── Editorial Dual Spotlight Spread ────────────────────────────────── */
+.dualSection {
+  padding-top: var(--section);
+  position: relative;
+}
+
+.dualGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-6);
+  margin-top: var(--s-6);
+}
+
+.dualCard {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 0.45fr) minmax(0, 0.55fr);
+  gap: var(--s-5);
+  align-items: center;
+  padding: var(--s-6);
+  border-radius: calc(var(--radius-frame) + 8px);
+  background: var(--surface);
+  border: 1px solid var(--c-line-light);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+  transition: transform var(--d-slow) var(--ease-out), box-shadow var(--d-slow) var(--ease-out);
+}
+
+.dualCard:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 32px rgba(44, 39, 34, 0.1);
+  border-color: var(--c-gold-decor);
+}
+
+.dualImageCol {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.dualPhoto {
+  width: 100%;
+  max-width: 18rem;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: var(--radius-frame);
+}
+
+.dualContent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+
+.dualTimeBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  font-family: var(--f-sans);
+  font-size: var(--t-xs);
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--c-gold-text);
+}
+
+.dualTitle {
+  font-family: var(--f-display);
+  font-size: var(--t-2xl);
+  font-weight: 500;
+  line-height: 1.1;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.dualTitle:hover {
+  color: var(--c-gold-text);
+}
+
+.dualQuote {
+  font-family: var(--f-display);
+  font-style: italic;
+  font-size: var(--t-base);
+  color: var(--ink-soft);
+  line-height: 1.4;
+  margin: 0;
+}
+
+.dualNotes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1);
+}
+
+.dualNoteTag {
+  padding: 0.2rem 0.55rem;
+  border-radius: 4px;
+  background: rgba(197, 169, 110, 0.12);
+  color: var(--ink);
+  font-family: var(--f-sans);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+}
+
+.dualFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  margin-top: var(--s-2);
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--c-line-light);
+}
+
+.dualPrice {
+  font-family: var(--f-display);
+  font-size: var(--t-xl);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* ── Interactive Scent Mood Section ─────────────────────────────────── */
+.moodSection {
+  padding-top: var(--section);
+}
+
+.moodNav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--s-3);
+  margin-block: var(--s-6) var(--s-4);
+}
+
+.moodBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: var(--s-2) var(--s-5);
+  border-radius: 9999px;
+  border: 1px solid var(--c-line-light);
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-family: var(--f-sans);
+  font-size: var(--t-sm);
+  font-weight: 500;
+  cursor: pointer;
+  transition: all var(--d-fast) ease;
+}
+
+.moodBtn:hover {
+  border-color: var(--c-gold-text);
+  color: var(--ink);
+  transform: translateY(-1px);
+}
+
+.moodBtn.activeMood {
+  background: var(--c-ink-dark);
+  color: var(--c-paper);
+  border-color: var(--c-ink-dark);
+  box-shadow: 0 4px 14px rgba(35, 30, 24, 0.15);
+}
+
+.moodTagline {
+  text-align: center;
+  font-family: var(--f-display);
+  font-style: italic;
+  font-size: var(--t-lg);
+  color: var(--ink-soft);
+  max-width: 50ch;
+  margin: 0 auto var(--s-6) auto;
+}
+
 /* Make yours follows: give it its normal top spacing back. */
 .bestSellers + .signature .makeInner {
   padding-top: var(--section);
@@ -678,11 +851,17 @@
   .bestGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .dualGrid {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 860px) {
   .tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dualCard {
+    grid-template-columns: 1fr;
   }
 }
 
@@ -690,5 +869,10 @@
   .tiles,
   .bestGrid {
     grid-template-columns: 1fr;
+  }
+  .moodNav {
+    justify-content: flex-start;
+    overflow-x: auto;
+    padding-bottom: var(--s-2);
   }
 }

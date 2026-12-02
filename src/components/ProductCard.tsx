@@ -27,7 +27,7 @@ export function ProductCard({ product, variant, headingLevel: Heading = 'h3', co
   const ref = useRef<HTMLElement>(null);
   useReveal(ref);
   const href = `/product/${product.slug}`;
-  const photo = productImage(product.slug);
+  const photo = product.image ?? productImage(product.slug);
   const shownPrice = variant?.price ?? product.price;
   const shownSize = variant?.sizeMl ?? product.sizeMl;
   const shownCompareAt = variant?.sale?.compareAt ?? product.variants?.find((v) => v.sizeMl === shownSize)?.sale?.compareAt;

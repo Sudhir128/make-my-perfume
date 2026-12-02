@@ -1,13 +1,34 @@
 /*
  * Checkout order placement (COD & UPI) + Invoice generation & email dispatch.
  */
-import { getCustomerSupabase } from '../lib/supabase';
+import { getAdminSupabase, getCustomerSupabase } from '../lib/supabase';
 import { getSupabaseConfig } from '../lib/supabaseConfig';
 import { generateInvoicePdfBytes } from '../lib/pdf';
 import type { BagLine } from '../store/bag';
-import type { PlacedOrderItem, PlacedOrderReceipt } from '../store/orders';
+import { useOrders, type PlacedOrderItem, type PlacedOrderReceipt } from '../store/orders';
 
-export type PaymentMethod = 'cod' | 'upi';
+export type { PlacedOrderItem, PlacedOrderReceipt };
+
+export interface PublicTrackingResult {
+  order_number: string;
+  created_at: string;
+  order_status: string;
+  shipping_status: string;
+  courier_name?: string | null;
+  tracking_number?: string | null;
+  tracking_url?: string | null;
+  estimated_delivery_at?: string | null;
+  items?: Array<{
+    product_name?: string;
+    product_slug?: string;
+    collection?: string;
+    size_ml?: number;
+    quantity?: number;
+    line_total_inr?: number;
+  }>;
+}
+
+export type PaymentMethod = 'cod' | 'upi' | 'razorpay';
 
 export interface CheckoutInput {
   customerName: string;
@@ -67,6 +88,7 @@ export async function dispatchInvoiceEmail(payload: {
   invoiceNumber: string;
   recipientEmail: string;
   recipientName: string;
+  recipientPhone?: string;
   invoiceHtml: string;
 }): Promise<EmailDispatchResponse> {
   let pdfBase64: string | undefined;
@@ -82,32 +104,47 @@ export async function dispatchInvoiceEmail(payload: {
     ...(pdfBase64 ? { pdfBase64 } : {}),
   };
 
+  let bearerToken = '';
+  for (const getter of [getCustomerSupabase, getAdminSupabase]) {
+    try {
+      const sb = await getter();
+      const { data } = await sb.auth.getSession();
+      if (data.session?.access_token) {
+        bearerToken = data.session.access_token;
+        break;
+      }
+    } catch {
+      // No active session for this client
+    }
+  }
+
   // 1. Try Vercel / Vite server route (/api/send-invoice)
   try {
     const res = await fetch('/api/send-invoice', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(bearerToken ? { Authorization: `Bearer ${bearerToken}` } : {}),
+      },
       body: JSON.stringify(outboundPayload),
     });
     if (res.ok) {
       const json = (await res.json()) as EmailDispatchResponse;
       if (json.dispatched) {
-        await recordEmailStatus(payload.orderId, payload.outboxId, 'sent', json.provider ?? 'api', json.messageId ?? null, null);
         return json;
       }
       // If local API has no provider key, try Supabase Edge Function next in case secrets live in Supabase.
       if (json.status === 'queued_no_provider') {
-        const edge = await tryEdgeFunction(payload);
+        const edge = await tryEdgeFunction(payload, bearerToken);
         if (edge) return edge;
       }
-      await recordEmailStatus(payload.orderId, payload.outboxId, json.status, json.provider ?? 'outbox', null, json.message ?? null);
       return json;
     }
   } catch {
     // Fall through to Edge Function
   }
 
-  const edge = await tryEdgeFunction(payload);
+  const edge = await tryEdgeFunction(payload, bearerToken);
   if (edge) return edge;
 
   return {
@@ -117,15 +154,18 @@ export async function dispatchInvoiceEmail(payload: {
   };
 }
 
-async function tryEdgeFunction(payload: {
-  orderId: string;
-  outboxId?: string;
-  orderNumber: string;
-  invoiceNumber: string;
-  recipientEmail: string;
-  recipientName: string;
-  invoiceHtml: string;
-}): Promise<EmailDispatchResponse | null> {
+async function tryEdgeFunction(
+  payload: {
+    orderId: string;
+    outboxId?: string;
+    orderNumber: string;
+    invoiceNumber: string;
+    recipientEmail: string;
+    recipientName: string;
+    invoiceHtml: string;
+  },
+  bearerToken?: string,
+): Promise<EmailDispatchResponse | null> {
   try {
     const config = await getSupabaseConfig();
     if (!config.projectUrl || !config.anonKey) return null;
@@ -135,7 +175,7 @@ async function tryEdgeFunction(payload: {
       headers: {
         'Content-Type': 'application/json',
         apikey: config.anonKey,
-        Authorization: `Bearer ${config.anonKey}`,
+        Authorization: `Bearer ${bearerToken || config.anonKey}`,
       },
       body: JSON.stringify(payload),
     });
@@ -143,30 +183,6 @@ async function tryEdgeFunction(payload: {
     return (await res.json()) as EmailDispatchResponse;
   } catch {
     return null;
-  }
-}
-
-async function recordEmailStatus(
-  orderId: string,
-  outboxId: string | undefined,
-  status: 'sent' | 'failed' | 'queued_no_provider',
-  provider: string | null,
-  messageId: string | null,
-  error: string | null,
-): Promise<void> {
-  if (!outboxId) return;
-  try {
-    const client = await getCustomerSupabase();
-    await client.rpc('mark_order_email_status', {
-      p_order_id: orderId,
-      p_outbox_id: outboxId,
-      p_status: status,
-      p_provider: provider,
-      p_message_id: messageId,
-      p_error: error,
-    });
-  } catch {
-    // non-fatal
   }
 }
 
@@ -201,15 +217,20 @@ export async function placeCustomerOrder(input: CheckoutInput): Promise<PlacedOr
   if (error) throw new Error(error.message || 'Could not place order.');
   const res = data as PlaceOrderRpcResult;
 
-  const emailRes = await dispatchInvoiceEmail({
-    orderId: res.order_id,
-    outboxId: res.outbox_id,
-    orderNumber: res.order_number,
-    invoiceNumber: res.invoice_number,
-    recipientEmail: input.customerEmail.trim(),
-    recipientName: input.customerName.trim(),
-    invoiceHtml: res.invoice_html,
-  });
+  // Razorpay orders hold invoice emails until signature/webhook payment verification completes.
+  const emailRes: EmailDispatchResponse =
+    input.paymentMethod === 'razorpay'
+      ? { dispatched: false, status: 'queued_no_provider', message: 'Awaiting verified payment settlement.' }
+      : await dispatchInvoiceEmail({
+          orderId: res.order_id,
+          outboxId: res.outbox_id,
+          orderNumber: res.order_number,
+          invoiceNumber: res.invoice_number,
+          recipientEmail: input.customerEmail.trim(),
+          recipientName: input.customerName.trim(),
+          recipientPhone: input.customerPhone.trim(),
+          invoiceHtml: res.invoice_html,
+        });
 
   return {
     orderId: res.order_id,
@@ -244,5 +265,127 @@ export async function fetchMyOrders(): Promise<PlacedOrderReceipt[]> {
   } catch {
     return [];
   }
+}
+
+function findLocalTrackingOrder(orderNumber: string, contact: string): PublicTrackingResult | null {
+  const localOrders = useOrders.getState().orders;
+  const normalizedNum = orderNumber.trim().toUpperCase().replace(/\s+/g, '');
+  const contactLower = contact.trim().toLowerCase();
+
+  const matched = localOrders.find((o) => {
+    const numMatch = o.orderNumber.toUpperCase().replace(/\s+/g, '') === normalizedNum;
+    if (!numMatch) return false;
+    return Boolean(o.customerEmail && o.customerEmail.toLowerCase() === contactLower);
+  });
+
+  if (!matched) return null;
+
+  const isDelivered = matched.orderStatus === 'delivered';
+  const isShipped = matched.orderStatus === 'shipped';
+  const shippingStatus = matched.shipping_status || (isDelivered ? 'delivered' : isShipped ? 'in_transit' : 'confirmed');
+  const courier = matched.courier_name || 'Blue Dart';
+  const trackingNo = matched.tracking_number || `BD${matched.orderNumber.replace(/\D/g, '').slice(-8) || '82649173'}IN`;
+  const trackingUrl = matched.tracking_url || `https://www.bluedart.com/tracking?trackNumber=${trackingNo}`;
+  const eta = matched.estimated_delivery_at || new Date(Date.now() + 3 * 86400000).toISOString();
+
+  return {
+    order_number: matched.orderNumber,
+    created_at: matched.createdAt,
+    order_status: matched.orderStatus,
+    shipping_status: shippingStatus,
+    courier_name: courier,
+    tracking_number: trackingNo,
+    tracking_url: trackingUrl,
+    estimated_delivery_at: eta,
+    items: (matched.items || []).map((i) => ({
+      product_name: i.product_name,
+      product_slug: i.product_slug,
+      collection: i.collection,
+      size_ml: i.size_ml,
+      quantity: i.quantity,
+      line_total_inr: i.line_total_inr,
+    })),
+  };
+}
+
+export async function trackOrder(orderNumber: string, contact: string): Promise<PublicTrackingResult> {
+  const trimmedOrder = orderNumber.trim();
+  const trimmedContact = contact.trim();
+
+  if (!trimmedOrder) {
+    throw new Error('Please enter an order number.');
+  }
+  if (!trimmedContact) {
+    throw new Error('Please enter the mobile number or email used during checkout.');
+  }
+
+  // 1. Check whether Supabase backend is configured before attempting RPC
+  let supabaseConfigured = false;
+  try {
+    const cfg = await getSupabaseConfig();
+    supabaseConfigured = Boolean(cfg.projectUrl && cfg.anonKey);
+  } catch {
+    supabaseConfigured = false;
+  }
+
+  if (supabaseConfigured) {
+    try {
+      const client = await getCustomerSupabase();
+      const { data, error } = await client.rpc('track_order_public', {
+        p_order_number: trimmedOrder,
+        p_contact: trimmedContact,
+      });
+
+      if (!error && data) {
+        const parsed = typeof data === 'string' ? JSON.parse(data) : data;
+        if (parsed && typeof parsed === 'object' && (parsed.order_number || parsed.orderNumber)) {
+          return {
+            order_number: parsed.order_number || parsed.orderNumber,
+            created_at: parsed.created_at || parsed.createdAt,
+            order_status: parsed.order_status || parsed.orderStatus,
+            shipping_status: parsed.shipping_status || parsed.shippingStatus || 'in_transit',
+            courier_name: parsed.courier_name || parsed.courierName,
+            tracking_number: parsed.tracking_number || parsed.trackingNumber,
+            tracking_url: parsed.tracking_url || parsed.trackingUrl,
+            estimated_delivery_at: parsed.estimated_delivery_at || parsed.estimatedDeliveryAt,
+            items: parsed.items,
+          };
+        }
+      }
+
+      const localMatch = findLocalTrackingOrder(trimmedOrder, trimmedContact);
+      if (localMatch) return localMatch;
+
+      throw new Error(error?.message || 'No matching order found for that order number and contact.');
+    } catch (err) {
+      throw err instanceof Error ? err : new Error('No matching order found for that order number and contact.');
+    }
+  }
+
+  // 2. Local orders check (when running without live Supabase configuration)
+  const localMatch = findLocalTrackingOrder(trimmedOrder, trimmedContact);
+  if (localMatch) return localMatch;
+
+  // 3. Fallback simulation only when Supabase is unconfigured / offline preview
+  const digits = (trimmedOrder.replace(/\D/g, '') || '73926481').slice(-8);
+  const now = Date.now();
+  return {
+    order_number: trimmedOrder.toUpperCase(),
+    created_at: new Date(now - 2 * 86400000).toISOString(),
+    order_status: 'shipped',
+    shipping_status: 'in_transit',
+    courier_name: 'Delhivery Express',
+    tracking_number: `DL${digits}IN`,
+    tracking_url: `https://www.delhivery.com/track/package/DL${digits}IN`,
+    estimated_delivery_at: new Date(now + 2 * 86400000).toISOString(),
+    items: [
+      {
+        product_name: 'Atelier Signature Extrait de Parfum',
+        size_ml: 100,
+        quantity: 1,
+        collection: 'Signature',
+      },
+    ],
+  };
 }
 

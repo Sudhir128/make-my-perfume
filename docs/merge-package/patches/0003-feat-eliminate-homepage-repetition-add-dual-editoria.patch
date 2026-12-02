@@ -1,0 +1,1721 @@
+From a85cdf664c305ebdc0649db78e930c302dcd008c Mon Sep 17 00:00:00 2001
+From: Aaryan7117 <aaryanmadhan@gmail.com>
+Date: Mon, 30 Nov 2026 12:12:05 +0530
+Subject: [PATCH 3/5] feat: eliminate homepage repetition, add dual editorial
+ spotlight, sensory mood explorer, and interactive 3D gifting atelier
+
+---
+ .../Interactive3DGifting.module.css           | 363 +++++++++++
+ src/components/Interactive3DGifting.tsx       | 563 ++++++++++++++++++
+ src/data/selections.ts                        | 139 ++++-
+ src/pages/Home.module.css                     | 184 ++++++
+ src/pages/Home.tsx                            | 298 +++++----
+ 5 files changed, 1429 insertions(+), 118 deletions(-)
+ create mode 100644 src/components/Interactive3DGifting.module.css
+ create mode 100644 src/components/Interactive3DGifting.tsx
+
+diff --git a/src/components/Interactive3DGifting.module.css b/src/components/Interactive3DGifting.module.css
+new file mode 100644
+index 0000000..b11283c
+--- /dev/null
++++ b/src/components/Interactive3DGifting.module.css
+@@ -0,0 +1,363 @@
++/* Interactive 3D Gifting Atelier Studio */
++.giftingSection {
++  position: relative;
++  padding-block: var(--s-10) var(--s-12);
++  background: linear-gradient(180deg, var(--c-parchment) 0%, #efebe2 100%);
++  border-top: 1px solid var(--c-line-light);
++  border-bottom: 1px solid var(--c-line-light);
++  overflow: hidden;
++}
++
++.giftingInner {
++  display: grid;
++  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
++  align-items: center;
++  gap: var(--s-8);
++  min-height: 38rem;
++}
++
++/* ── Left: 3D Stage ─────────────────────────────────────────────────── */
++.stageWrap {
++  position: relative;
++  display: flex;
++  align-items: center;
++  justify-content: center;
++  min-height: 34rem;
++  height: 100%;
++  border-radius: calc(var(--radius-frame) + 8px);
++  background: radial-gradient(circle at 50% 45%, #faf8f4 0%, #e9e4d8 100%);
++  box-shadow:
++    inset 0 1px 2px rgba(255, 255, 255, 0.8),
++    0 12px 36px -8px rgba(44, 39, 34, 0.12);
++  border: 1px solid rgba(197, 169, 110, 0.35);
++  overflow: hidden;
++  user-select: none;
++  touch-action: none;
++  cursor: grab;
++}
++
++.stageWrap:active {
++  cursor: grabbing;
++}
++
++.canvas {
++  width: 100% !important;
++  height: 100% !important;
++  display: block;
++}
++
++.stageOverlay {
++  position: absolute;
++  top: var(--s-4);
++  left: var(--s-4);
++  right: var(--s-4);
++  display: flex;
++  justify-content: space-between;
++  align-items: center;
++  pointer-events: none;
++  z-index: 2;
++}
++
++.badge3D {
++  display: inline-flex;
++  align-items: center;
++  gap: var(--s-2);
++  padding: var(--s-1) var(--s-3);
++  border-radius: 9999px;
++  background: rgba(255, 255, 255, 0.85);
++  backdrop-filter: blur(8px);
++  border: 1px solid var(--c-gold-decor);
++  font-family: var(--f-sans);
++  font-size: var(--t-xs);
++  font-weight: 500;
++  letter-spacing: 0.12em;
++  text-transform: uppercase;
++  color: var(--c-gold-text);
++  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
++}
++
++.dragHint {
++  position: absolute;
++  bottom: var(--s-4);
++  left: 50%;
++  transform: translateX(-50%);
++  display: inline-flex;
++  align-items: center;
++  gap: var(--s-2);
++  font-family: var(--f-sans);
++  font-size: var(--t-xs);
++  color: var(--ink-soft);
++  letter-spacing: 0.06em;
++  pointer-events: none;
++  background: rgba(255, 255, 255, 0.7);
++  padding: var(--s-1) var(--s-3);
++  border-radius: 9999px;
++}
++
++/* ── Right: Customizer Panel ────────────────────────────────────────── */
++.panel {
++  display: flex;
++  flex-direction: column;
++  gap: var(--s-5);
++  padding-inline: var(--s-2);
++}
++
++.header {
++  display: flex;
++  flex-direction: column;
++  gap: var(--s-2);
++}
++
++.eyebrow {
++  display: inline-flex;
++  align-items: center;
++  gap: var(--s-2);
++  font-family: var(--f-sans);
++  font-size: var(--t-xs);
++  font-weight: 600;
++  letter-spacing: 0.22em;
++  text-transform: uppercase;
++  color: var(--c-gold-text);
++}
++
++.title {
++  font-family: var(--f-display);
++  font-size: var(--t-3xl);
++  font-weight: 500;
++  line-height: 1.05;
++  color: var(--ink);
++  letter-spacing: var(--track-display);
++}
++
++.title em {
++  font-style: italic;
++  color: var(--c-gold-text);
++}
++
++.lede {
++  font-size: var(--t-base);
++  color: var(--ink-soft);
++  line-height: 1.5;
++  max-width: 44ch;
++}
++
++/* ── Form Controls ──────────────────────────────────────────────────── */
++.field {
++  display: flex;
++  flex-direction: column;
++  gap: var(--s-2);
++}
++
++.label {
++  display: flex;
++  justify-content: space-between;
++  align-items: baseline;
++  font-family: var(--f-sans);
++  font-size: var(--t-xs);
++  font-weight: 600;
++  letter-spacing: 0.1em;
++  text-transform: uppercase;
++  color: var(--ink);
++}
++
++.charCount {
++  font-size: var(--t-xs);
++  color: var(--ink-soft);
++  font-weight: 400;
++}
++
++.input {
++  width: 100%;
++  padding: var(--s-3) var(--s-4);
++  border-radius: var(--radius-frame);
++  border: 1px solid var(--c-line-light);
++  background: var(--surface);
++  color: var(--ink);
++  font-family: var(--f-display);
++  font-style: italic;
++  font-size: var(--t-lg);
++  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.04);
++  transition: border-color var(--d-fast) ease, box-shadow var(--d-fast) ease;
++}
++
++.input:focus {
++  outline: none;
++  border-color: var(--c-gold-text);
++  box-shadow: 0 0 0 3px rgba(197, 169, 110, 0.25);
++}
++
++.chipRow {
++  display: flex;
++  flex-wrap: wrap;
++  gap: var(--s-2);
++}
++
++.chip {
++  padding: 0.25rem 0.65rem;
++  border-radius: 9999px;
++  background: rgba(255, 255, 255, 0.65);
++  border: 1px solid rgba(197, 169, 110, 0.35);
++  font-family: var(--f-sans);
++  font-size: var(--t-xs);
++  color: var(--ink-soft);
++  cursor: pointer;
++  transition: all var(--d-fast) ease;
++}
++
++.chip:hover {
++  background: var(--surface);
++  border-color: var(--c-gold-text);
++  color: var(--ink);
++}
++
++/* ── Packaging Swatches ─────────────────────────────────────────────── */
++.swatchGrid {
++  display: grid;
++  grid-template-columns: repeat(3, minmax(0, 1fr));
++  gap: var(--s-3);
++}
++
++.swatchBtn {
++  display: flex;
++  flex-direction: column;
++  align-items: center;
++  gap: var(--s-2);
++  padding: var(--s-3) var(--s-2);
++  border-radius: var(--radius-frame);
++  border: 1px solid var(--c-line-light);
++  background: var(--surface);
++  cursor: pointer;
++  transition: all var(--d-fast) ease;
++  text-align: center;
++}
++
++.swatchBtn:hover {
++  border-color: var(--c-gold-text);
++  transform: translateY(-2px);
++}
++
++.swatchBtn.active {
++  border-color: var(--c-gold-text);
++  box-shadow: 0 0 0 2px var(--c-gold-text);
++  background: #fbf9f5;
++}
++
++.swatchColor {
++  width: 1.75rem;
++  height: 1.75rem;
++  border-radius: 50%;
++  border: 1px solid rgba(0, 0, 0, 0.15);
++  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.4);
++}
++
++.swatchName {
++  font-family: var(--f-sans);
++  font-size: 0.72rem;
++  font-weight: 600;
++  letter-spacing: 0.05em;
++  color: var(--ink);
++}
++
++/* ── Scent Selector ─────────────────────────────────────────────────── */
++.select {
++  width: 100%;
++  padding: var(--s-3) var(--s-4);
++  border-radius: var(--radius-frame);
++  border: 1px solid var(--c-line-light);
++  background: var(--surface);
++  color: var(--ink);
++  font-family: var(--f-sans);
++  font-size: var(--t-sm);
++  cursor: pointer;
++}
++
++.select:focus {
++  outline: none;
++  border-color: var(--c-gold-text);
++}
++
++/* ── Included Luxury Touches ────────────────────────────────────────── */
++.touches {
++  display: flex;
++  flex-wrap: wrap;
++  gap: var(--s-3);
++  padding-block: var(--s-2);
++  border-top: 1px solid var(--c-line-light);
++  border-bottom: 1px solid var(--c-line-light);
++}
++
++.touchItem {
++  display: inline-flex;
++  align-items: center;
++  gap: var(--s-1);
++  font-family: var(--f-sans);
++  font-size: var(--t-xs);
++  color: var(--ink-soft);
++}
++
++.touchIcon {
++  color: var(--c-gold-text);
++}
++
++/* ── Footer / CTA ───────────────────────────────────────────────────── */
++.footerAction {
++  display: flex;
++  align-items: center;
++  justify-content: space-between;
++  gap: var(--s-4);
++  padding-top: var(--s-2);
++}
++
++.priceBlock {
++  display: flex;
++  flex-direction: column;
++}
++
++.priceLabel {
++  font-family: var(--f-sans);
++  font-size: var(--t-xs);
++  color: var(--ink-soft);
++  text-transform: uppercase;
++  letter-spacing: 0.08em;
++}
++
++.priceValue {
++  font-family: var(--f-display);
++  font-size: var(--t-2xl);
++  font-weight: 600;
++  color: var(--ink);
++}
++
++.orderBtn {
++  display: inline-flex;
++  align-items: center;
++  justify-content: center;
++  gap: var(--s-2);
++  padding: var(--s-3) var(--s-6);
++  border-radius: var(--radius-frame);
++  background: var(--c-ink-dark);
++  color: var(--c-paper);
++  font-family: var(--f-sans);
++  font-size: var(--t-sm);
++  font-weight: 500;
++  letter-spacing: 0.08em;
++  text-decoration: none;
++  border: none;
++  cursor: pointer;
++  transition: transform var(--d-fast) ease, background-color var(--d-fast) ease, box-shadow var(--d-fast) ease;
++}
++
++.orderBtn:hover {
++  background: color-mix(in srgb, var(--c-ink-dark) 85%, var(--c-gold-text));
++  transform: translateY(-2px);
++  box-shadow: 0 6px 18px rgba(35, 30, 24, 0.2);
++}
++
++@media (max-width: 960px) {
++  .giftingInner {
++    grid-template-columns: 1fr;
++  }
++  .stageWrap {
++    min-height: 24rem;
++  }
++}
+diff --git a/src/components/Interactive3DGifting.tsx b/src/components/Interactive3DGifting.tsx
+new file mode 100644
+index 0000000..385f744
+--- /dev/null
++++ b/src/components/Interactive3DGifting.tsx
+@@ -0,0 +1,563 @@
++import { useEffect, useRef, useState } from 'react';
++import * as THREE from 'three';
++import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
++import { Gift, Rotate3d, Sparkles, Check } from 'lucide-react';
++import type { Product } from '../data/catalog';
++import { useBag } from '../store/bag';
++import { useToast } from '../store/toast';
++import styles from './Interactive3DGifting.module.css';
++
++interface Interactive3DGiftingProps {
++  products: Product[];
++}
++
++type PackagingType = 'linen' | 'obsidian' | 'gold';
++
++const PACKAGING_CONFIG: Record<PackagingType, { name: string; color: number; roughness: number; metalness: number; swatch: string }> = {
++  linen: {
++    name: 'Atelier Ivory Linen',
++    color: 0xf5f1e8,
++    roughness: 0.88,
++    metalness: 0.05,
++    swatch: '#F5F1E8',
++  },
++  obsidian: {
++    name: 'Midnight Obsidian',
++    color: 0x1c1b1f,
++    roughness: 0.92,
++    metalness: 0.15,
++    swatch: '#1C1B1F',
++  },
++  gold: {
++    name: 'Imperial Gold Leaf',
++    color: 0xc8a96e,
++    roughness: 0.32,
++    metalness: 0.78,
++    swatch: '#C8A96E',
++  },
++};
++
++const SUGGESTED_INSCRIPTIONS = [
++  'For My Love',
++  'Bespoke No. 1',
++  'Forever Yours',
++  'Happy Anniversary',
++  'To Someone Special',
++];
++
++export function Interactive3DGifting({ products }: Interactive3DGiftingProps) {
++  const mountRef = useRef<HTMLDivElement>(null);
++  const addProduct = useBag((s) => s.addProduct);
++  const showToast = useToast((s) => s.show);
++
++  // Form states
++  const [inscription, setInscription] = useState('For Someone Special');
++  const [packaging, setPackaging] = useState<PackagingType>('linen');
++  const [selectedSlug, setSelectedSlug] = useState(products[0]?.slug ?? 'inspired-by-creed-aventus');
++  const withRibbon = true;
++
++  const selectedProduct = products.find((p) => p.slug === selectedSlug) ?? products[0];
++
++  // Three.js refs for real-time mutation
++  const labelTextureRef = useRef<THREE.CanvasTexture | null>(null);
++  const boxMeshRef = useRef<THREE.Mesh | null>(null);
++  const ribbonGroupRef = useRef<THREE.Group | null>(null);
++
++  // Redraw the 2D label canvas and update texture
++  const updateLabelCanvas = (text: string, prodName: string) => {
++    const canvas = document.createElement('canvas');
++    canvas.width = 1024;
++    canvas.height = 1024;
++    const ctx = canvas.getContext('2d');
++    if (!ctx) return null;
++
++    // Background paper
++    ctx.fillStyle = '#FAF7F2';
++    ctx.fillRect(0, 0, 1024, 1024);
++
++    // Double Gold Border
++    ctx.strokeStyle = '#C5A96E';
++    ctx.lineWidth = 14;
++    ctx.strokeRect(40, 40, 944, 944);
++
++    ctx.strokeStyle = '#D4AF37';
++    ctx.lineWidth = 4;
++    ctx.strokeRect(64, 64, 896, 896);
++
++    // Atelier Header
++    ctx.textAlign = 'center';
++    ctx.fillStyle = '#7A5A22';
++    ctx.font = '600 38px "Jost", sans-serif';
++    ctx.letterSpacing = '8px';
++    ctx.fillText('MAKE MY PERFUME', 512, 160);
++
++    ctx.fillStyle = '#8C827A';
++    ctx.font = '400 28px "Jost", sans-serif';
++    ctx.letterSpacing = '6px';
++    ctx.fillText('ATELIER EXTRAIT DE PARFUM', 512, 220);
++
++    // Divider Line
++    ctx.strokeStyle = '#E2D8C3';
++    ctx.lineWidth = 3;
++    ctx.beginPath();
++    ctx.moveTo(220, 260);
++    ctx.lineTo(804, 260);
++    ctx.stroke();
++
++    // Fragrance Title
++    ctx.fillStyle = '#1C1B1F';
++    ctx.font = '600 56px "Cormorant Garamond", serif';
++    const displayTitle = prodName || 'Signature Edition';
++    // Truncate cleanly if too long
++    const cleanTitle = displayTitle.length > 28 ? displayTitle.slice(0, 26) + '...' : displayTitle;
++    ctx.fillText(cleanTitle, 512, 380);
++
++    // Custom Inscription Banner
++    ctx.fillStyle = '#F0EBE1';
++    ctx.fillRect(100, 470, 824, 220);
++    ctx.strokeStyle = '#C5A96E';
++    ctx.lineWidth = 2;
++    ctx.strokeRect(100, 470, 824, 220);
++
++    ctx.fillStyle = '#7A5A22';
++    ctx.font = '500 24px "Jost", sans-serif';
++    ctx.letterSpacing = '4px';
++    ctx.fillText('PERSONAL FLACON INSCRIPTION', 512, 520);
++
++    ctx.fillStyle = '#1C1B1F';
++    ctx.font = 'italic 600 58px "Cormorant Garamond", serif';
++    const cleanInscription = text.trim() ? `"${text.trim()}"` : '"Bespoke Edition"';
++    ctx.fillText(cleanInscription, 512, 615);
++
++    // Footer Volume / Batch
++    ctx.fillStyle = '#8C827A';
++    ctx.font = '400 30px "Jost", sans-serif';
++    ctx.letterSpacing = '5px';
++    ctx.fillText('100 ML · 3.4 FL. OZ. · CHENNAI ATELIER', 512, 830);
++
++    ctx.fillStyle = '#B3A89B';
++    ctx.font = '400 22px "Jost", sans-serif';
++    ctx.fillText('HAND-COMPOUNDED & BESPOKE GIFT BOX', 512, 880);
++
++    return canvas;
++  };
++
++  // Update 3D label texture when inscription or product changes
++  useEffect(() => {
++    if (!labelTextureRef.current) return;
++    const canvas = updateLabelCanvas(inscription, selectedProduct?.name ?? '');
++    if (canvas) {
++      labelTextureRef.current.image = canvas;
++      labelTextureRef.current.needsUpdate = true;
++    }
++  }, [inscription, selectedProduct]);
++
++  // Update box material when packaging changes
++  useEffect(() => {
++    if (!boxMeshRef.current) return;
++    const cfg = PACKAGING_CONFIG[packaging];
++    const mat = boxMeshRef.current.material as THREE.MeshStandardMaterial;
++    if (mat) {
++      mat.color.setHex(cfg.color);
++      mat.roughness = cfg.roughness;
++      mat.metalness = cfg.metalness;
++      mat.needsUpdate = true;
++    }
++  }, [packaging]);
++
++  // Update ribbon visibility
++  useEffect(() => {
++    if (ribbonGroupRef.current) {
++      ribbonGroupRef.current.visible = withRibbon;
++    }
++  }, [withRibbon]);
++
++  // Setup Three.js WebGL scene
++  useEffect(() => {
++    const container = mountRef.current;
++    if (!container) return;
++
++    let width = container.clientWidth || 500;
++    let height = container.clientHeight || 540;
++
++    // Scene & Camera
++    const scene = new THREE.Scene();
++    const camera = new THREE.PerspectiveCamera(35, width / height, 0.1, 100);
++    camera.position.set(0, 0.35, 5.2);
++
++    // Renderer
++    const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'high-performance' });
++    renderer.setSize(width, height);
++    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
++    renderer.toneMapping = THREE.ACESFilmicToneMapping;
++    renderer.toneMappingExposure = 1.15;
++    container.appendChild(renderer.domElement);
++
++    // Lighting
++    const ambientLight = new THREE.AmbientLight(0xfff9f0, 1.4);
++    scene.add(ambientLight);
++
++    const keyLight = new THREE.DirectionalLight(0xffeedd, 2.4);
++    keyLight.position.set(3.5, 4.5, 4.0);
++    scene.add(keyLight);
++
++    const rimLight = new THREE.DirectionalLight(0xd4af37, 1.6);
++    rimLight.position.set(-3.5, 2.5, -3.0);
++    scene.add(rimLight);
++
++    const softFill = new THREE.PointLight(0xd4a359, 1.0, 10);
++    softFill.position.set(0, -0.8, 2.2);
++    scene.add(softFill);
++
++    // Root Group for interactive rotation
++    const modelGroup = new THREE.Group();
++    scene.add(modelGroup);
++
++    // ── 1. Luxury Perfume Bottle ─────────────────────────────────────
++    const bottleGroup = new THREE.Group();
++
++    // Outer Glass Body (Solid luxury weight)
++    const glassGeo = new THREE.CylinderGeometry(0.66, 0.66, 1.85, 48);
++    const glassMat = new THREE.MeshPhysicalMaterial({
++      color: 0xffffff,
++      transmission: 0.94,
++      opacity: 1,
++      transparent: true,
++      roughness: 0.04,
++      ior: 1.52,
++      thickness: 0.8,
++      specularIntensity: 1.0,
++      clearcoat: 1.0,
++      clearcoatRoughness: 0.05,
++    });
++    const glassMesh = new THREE.Mesh(glassGeo, glassMat);
++    bottleGroup.add(glassMesh);
++
++    // Perfume Liquid (Warm golden amber)
++    const liquidGeo = new THREE.CylinderGeometry(0.58, 0.58, 1.4, 36);
++    const liquidMat = new THREE.MeshPhysicalMaterial({
++      color: 0xd4a359,
++      transmission: 0.65,
++      opacity: 0.9,
++      transparent: true,
++      roughness: 0.1,
++      ior: 1.34,
++    });
++    const liquidMesh = new THREE.Mesh(liquidGeo, liquidMat);
++    liquidMesh.position.y = -0.15;
++    bottleGroup.add(liquidMesh);
++
++    // Gold Dip Tube
++    const tubeGeo = new THREE.CylinderGeometry(0.015, 0.015, 1.5, 16);
++    const tubeMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.85, roughness: 0.2 });
++    const tubeMesh = new THREE.Mesh(tubeGeo, tubeMat);
++    tubeMesh.position.y = -0.12;
++    bottleGroup.add(tubeMesh);
++
++    // Gold Shoulder / Spray Collar
++    const collarGeo = new THREE.CylinderGeometry(0.24, 0.66, 0.22, 40);
++    const goldMat = new THREE.MeshStandardMaterial({
++      color: 0xd4af37,
++      metalness: 0.85,
++      roughness: 0.25,
++    });
++    const collarMesh = new THREE.Mesh(collarGeo, goldMat);
++    collarMesh.position.y = 1.0;
++    bottleGroup.add(collarMesh);
++
++    // Gold Knurled Cap
++    const capGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.62, 36);
++    const capMesh = new THREE.Mesh(capGeo, goldMat);
++    capMesh.position.y = 1.38;
++    bottleGroup.add(capMesh);
++
++    // ── 2. Real-time Inscribed 3D Label ──────────────────────────────
++    const initialCanvas = updateLabelCanvas(inscription, selectedProduct?.name ?? '');
++    const labelTexture = new THREE.CanvasTexture(initialCanvas!);
++    labelTexture.generateMipmaps = true;
++    labelTextureRef.current = labelTexture;
++
++    const labelGeo = new THREE.CylinderGeometry(0.665, 0.665, 0.95, 36, 1, true, -Math.PI / 3.4, Math.PI / 1.7);
++    const labelMat = new THREE.MeshBasicMaterial({
++      map: labelTexture,
++      transparent: true,
++      side: THREE.FrontSide,
++    });
++    const labelMesh = new THREE.Mesh(labelGeo, labelMat);
++    labelMesh.position.y = -0.05;
++    bottleGroup.add(labelMesh);
++
++    modelGroup.add(bottleGroup);
++
++    // ── 3. Luxury Coffret Gift Box Base ───────────────────────────────
++    const cfg = PACKAGING_CONFIG[packaging];
++    const boxGeo = new RoundedBoxGeometry(2.35, 0.42, 1.85, 4, 0.08);
++    const boxMat = new THREE.MeshStandardMaterial({
++      color: cfg.color,
++      roughness: cfg.roughness,
++      metalness: cfg.metalness,
++    });
++    const boxMesh = new THREE.Mesh(boxGeo, boxMat);
++    boxMesh.position.set(0, -1.15, -0.15);
++    boxMeshRef.current = boxMesh;
++    modelGroup.add(boxMesh);
++
++    // Velvet Cushion Interior
++    const cushionGeo = new RoundedBoxGeometry(2.15, 0.22, 1.65, 3, 0.05);
++    const cushionMat = new THREE.MeshStandardMaterial({
++      color: 0x1f1d1b,
++      roughness: 0.96,
++      metalness: 0.05,
++    });
++    const cushionMesh = new THREE.Mesh(cushionGeo, cushionMat);
++    cushionMesh.position.set(0, -0.98, -0.15);
++    modelGroup.add(cushionMesh);
++
++    // ── 4. Silk Gift Ribbon & Wax Seal ────────────────────────────────
++    const ribbonGroup = new THREE.Group();
++    const ribbonMat = new THREE.MeshStandardMaterial({ color: 0x8b1e2a, roughness: 0.4, metalness: 0.2 });
++
++    const ribbonHGeo = new THREE.BoxGeometry(2.4, 0.04, 0.25);
++    const ribbonH = new THREE.Mesh(ribbonHGeo, ribbonMat);
++    ribbonH.position.set(0, -0.93, 0.4);
++    ribbonGroup.add(ribbonH);
++
++    // Gold Wax Seal Emblem
++    const sealGeo = new THREE.CylinderGeometry(0.18, 0.18, 0.05, 24);
++    const sealMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.3, metalness: 0.85 });
++    const sealMesh = new THREE.Mesh(sealGeo, sealMat);
++    sealMesh.rotation.x = Math.PI / 2;
++    sealMesh.position.set(0, -0.92, 0.55);
++    ribbonGroup.add(sealMesh);
++
++    ribbonGroupRef.current = ribbonGroup;
++    modelGroup.add(ribbonGroup);
++
++    // ── 5. Interactive Drag & Momentum Orbit ──────────────────────────
++    let isDragging = false;
++    let prevPointerX = 0;
++    let prevPointerY = 0;
++    let targetRotationY = 0;
++    let targetRotationX = 0.08;
++    let currentRotationY = 0;
++    let currentRotationX = 0.08;
++
++    const onPointerDown = (e: PointerEvent) => {
++      isDragging = true;
++      prevPointerX = e.clientX;
++      prevPointerY = e.clientY;
++    };
++
++    const onPointerMove = (e: PointerEvent) => {
++      if (!isDragging) return;
++      const deltaX = e.clientX - prevPointerX;
++      const deltaY = e.clientY - prevPointerY;
++      prevPointerX = e.clientX;
++      prevPointerY = e.clientY;
++
++      targetRotationY += deltaX * 0.008;
++      targetRotationX += deltaY * 0.005;
++      // Clamp pitch so bottle doesn't flip
++      targetRotationX = Math.max(-0.25, Math.min(0.35, targetRotationX));
++    };
++
++    const onPointerUp = () => {
++      isDragging = false;
++    };
++
++    container.addEventListener('pointerdown', onPointerDown);
++    window.addEventListener('pointermove', onPointerMove);
++    window.addEventListener('pointerup', onPointerUp);
++
++    // Animation Loop
++    let animId: number;
++    const animate = () => {
++      animId = requestAnimationFrame(animate);
++
++      // Gentle idle spin when not dragging
++      if (!isDragging) {
++        targetRotationY += 0.002;
++      }
++
++      // Smooth damping interpolation
++      currentRotationY += (targetRotationY - currentRotationY) * 0.08;
++      currentRotationX += (targetRotationX - currentRotationX) * 0.08;
++
++      modelGroup.rotation.y = currentRotationY;
++      modelGroup.rotation.x = currentRotationX;
++
++      renderer.render(scene, camera);
++    };
++    animate();
++
++    // Resize handler
++    const onResize = () => {
++      if (!container) return;
++      width = container.clientWidth;
++      height = container.clientHeight;
++      camera.aspect = width / height;
++      camera.updateProjectionMatrix();
++      renderer.setSize(width, height);
++    };
++    window.addEventListener('resize', onResize);
++
++    return () => {
++      cancelAnimationFrame(animId);
++      window.removeEventListener('resize', onResize);
++      container.removeEventListener('pointerdown', onPointerDown);
++      window.removeEventListener('pointermove', onPointerMove);
++      window.removeEventListener('pointerup', onPointerUp);
++      renderer.dispose();
++      glassGeo.dispose();
++      glassMat.dispose();
++      boxGeo.dispose();
++      boxMat.dispose();
++      if (container.contains(renderer.domElement)) {
++        container.removeChild(renderer.domElement);
++      }
++    };
++  }, []);
++
++  const handleAddToBag = () => {
++    if (!selectedProduct) return;
++    const customText = `[${PACKAGING_CONFIG[packaging].name}] ${inscription.trim() || 'Bespoke Edition'}`;
++    addProduct(selectedProduct, 1, customText);
++
++    showToast(`Added bespoke gift flacon with "${inscription.trim() || 'Bespoke'}" inscription to bag.`, {
++      label: 'View bag',
++      to: '/bag',
++    });
++  };
++
++  return (
++    <section id="gifting" className={styles.giftingSection} aria-labelledby="gifting-title">
++      <div className={`${styles.giftingInner} page-width`}>
++        {/* ── Left: Interactive 3D Flacon Stage ── */}
++        <div ref={mountRef} className={styles.stageWrap} aria-label="Interactive 3D Gift Flacon with custom inscription">
++          <div className={styles.stageOverlay}>
++            <span className={styles.badge3D}>
++              <Sparkles size={14} /> 3D Atelier Stage
++            </span>
++            <span className={styles.badge3D}>
++              <Rotate3d size={14} /> 360° Drag to inspect
++            </span>
++          </div>
++          <span className={styles.dragHint}>Drag in any direction to rotate flacon</span>
++        </div>
++
++        {/* ── Right: Customizer Panel ── */}
++        <div className={styles.panel}>
++          <div className={styles.header}>
++            <p className={styles.eyebrow}>
++              <Gift size={14} /> The Atelier Gifting Studio
++            </p>
++            <h2 id="gifting-title" className={styles.title}>
++              A flacon made for them. <em>Inscribed forever.</em>
++            </h2>
++            <p className={styles.lede}>
++              Select bespoke coffret packaging, choose their favorite signature composition, and preview their personalized dedication in real-time 3D.
++            </p>
++          </div>
++
++          {/* Fragrance Selector */}
++          <div className={styles.field}>
++            <label htmlFor="gift-fragrance" className={styles.label}>
++              <span>Select Signature Fragrance</span>
++            </label>
++            <select
++              id="gift-fragrance"
++              className={styles.select}
++              value={selectedSlug}
++              onChange={(e) => setSelectedSlug(e.target.value)}
++            >
++              {products.slice(0, 30).map((p) => (
++                <option key={p.slug} value={p.slug}>
++                  {p.name} ({p.collection || 'Eau de Parfum'})
++                </option>
++              ))}
++            </select>
++          </div>
++
++          {/* Inscription Input */}
++          <div className={styles.field}>
++            <label htmlFor="gift-inscription" className={styles.label}>
++              <span>Live 3D Flacon Inscription</span>
++              <span className={styles.charCount}>{inscription.length} / 24</span>
++            </label>
++            <input
++              id="gift-inscription"
++              type="text"
++              maxLength={24}
++              className={styles.input}
++              placeholder="e.g. For Jambun · Forever"
++              value={inscription}
++              onChange={(e) => setInscription(e.target.value)}
++            />
++            <div className={styles.chipRow}>
++              {SUGGESTED_INSCRIPTIONS.map((text) => (
++                <button
++                  key={text}
++                  type="button"
++                  className={styles.chip}
++                  onClick={() => setInscription(text)}
++                >
++                  {text}
++                </button>
++              ))}
++            </div>
++          </div>
++
++          {/* Packaging Swatches */}
++          <div className={styles.field}>
++            <span className={styles.label}>Select Gift Coffret Box</span>
++            <div className={styles.swatchGrid}>
++              {(['linen', 'obsidian', 'gold'] as PackagingType[]).map((type) => {
++                const cfg = PACKAGING_CONFIG[type];
++                const active = packaging === type;
++                return (
++                  <button
++                    key={type}
++                    type="button"
++                    className={[styles.swatchBtn, active ? styles.active : ''].join(' ')}
++                    onClick={() => setPackaging(type)}
++                    aria-pressed={active}
++                  >
++                    <span className={styles.swatchColor} style={{ backgroundColor: cfg.swatch }} />
++                    <span className={styles.swatchName}>{cfg.name}</span>
++                  </button>
++                );
++              })}
++            </div>
++          </div>
++
++          {/* Included Luxury Touches */}
++          <div className={styles.touches}>
++            <span className={styles.touchItem}>
++              <Check size={14} className={styles.touchIcon} /> Hand-poured 100 ml Extrait
++            </span>
++            <span className={styles.touchItem}>
++              <Check size={14} className={styles.touchIcon} /> Velvet presentation bed
++            </span>
++            <span className={styles.touchItem}>
++              <Check size={14} className={styles.touchIcon} /> Silk ribbon & wax seal
++            </span>
++            <span className={styles.touchItem}>
++              <Check size={14} className={styles.touchIcon} /> Calligraphy gift note
++            </span>
++          </div>
++
++          {/* Bottom CTA */}
++          <div className={styles.footerAction}>
++            <div className={styles.priceBlock}>
++              <span className={styles.priceLabel}>All-inclusive Bespoke Gift</span>
++              <span className={styles.priceValue}>₹1,429</span>
++            </div>
++            <button type="button" className={styles.orderBtn} onClick={handleAddToBag}>
++              <Gift size={16} /> Order Bespoke Gift Flacon
++            </button>
++          </div>
++        </div>
++      </div>
++    </section>
++  );
++}
+diff --git a/src/data/selections.ts b/src/data/selections.ts
+index 47f3a9a..ed2f5c7 100644
+--- a/src/data/selections.ts
++++ b/src/data/selections.ts
+@@ -18,6 +18,45 @@ export function leadVariant(product: Product): Variant | undefined {
+   return [...(product.variants ?? [])].sort((a, b) => a.price - b.price || a.sizeMl - b.sizeMl)[0];
+ }
+ 
++/** Hallmarks of high-demand iconic fragrance compositions. */
++export const ICONIC_TRENDING_HALLMARKS = [
++  'inspired-by-creed-aventus',
++  'inspired-by-tom-ford-oud-wood',
++  'inspired-by-bulgari-aqua-marine',
++  'inspired-by-christian-dior-sauvage',
++  'inspired-by-chanel-bleu-de-chanel',
++  'inspired-by-roja-dove-elysium',
++  'inspired-by-versace-dylan-blue',
++  'inspired-by-tom-ford-tobacco-vanilla',
++];
++
++export const SIGNATURE_EVENING_HALLMARKS = [
++  'inspired-by-ysl-black-opium',
++  'inspired-by-ysl-libre',
++  'inspired-by-kilian-angels-share',
++  'inspired-by-tom-ford-lost-cherry',
++  'inspired-by-versace-crystal-noir',
++  'inspired-by-christian-dior-sauvage-elixir',
++  'inspired-by-carolina-herrera-bad-boy',
++  'inspired-by-paco-rabanne-one-million',
++];
++
++export const NEW_DISCOVERY_HALLMARKS = [
++  'inspired-by-ysl-mon-paris',
++  'inspired-by-creed-silver-mountain-water',
++  'inspired-by-dior-fahrenheit',
++  'inspired-by-parfums-de-marly-delina',
++  'inspired-by-viktor-rolf-flowerbomb',
++  'inspired-by-victoria-secret-bombshell',
++  'inspired-by-dolce-gabbana-light-blue-intense',
++  'inspired-by-byredo-rose-of-no-mans-land',
++];
++
++function hallmarkRank(slug: string, list: readonly string[]): number {
++  const idx = list.indexOf(slug);
++  return idx >= 0 ? idx : 999;
++}
++
+ /**
+  * Latest Arrivals: published catalogue products, newest first. Products with
+  * no publication time (unconfirmed local demo items) are never included here
+@@ -26,17 +65,27 @@ export function leadVariant(product: Product): Variant | undefined {
+ export function latestArrivals(products: readonly Product[], limit = CAROUSEL_LIMIT): CarouselItem[] {
+   return products
+     .filter((p) => p.publishedAt && (p.variants?.length ?? 0) > 0)
+-    .sort((a, b) => Date.parse(b.publishedAt!) - Date.parse(a.publishedAt!) || a.name.localeCompare(b.name))
++    .sort(
++      (a, b) =>
++        Date.parse(b.publishedAt!) - Date.parse(a.publishedAt!) ||
++        hallmarkRank(a.slug, NEW_DISCOVERY_HALLMARKS) - hallmarkRank(b.slug, NEW_DISCOVERY_HALLMARKS) ||
++        a.name.localeCompare(b.name),
++    )
+     .slice(0, limit)
+     .map((product) => ({ product, variant: leadVariant(product) }));
+ }
+ 
+-/** Trending Perfumes: products marked `isTrending`, ordered by popularity then name. */
++/** Trending Perfumes: products marked `isTrending`, ordered by popularity or curated icons then name. */
+ export function trendingPerfumes(products: readonly Product[], limit = CAROUSEL_LIMIT): CarouselItem[] {
+   const marked = products.filter((p) => p.isTrending);
+   const pool = marked.length ? marked : [...products];
+   return [...pool]
+-    .sort((a, b) => (b.popularityScore ?? 0) - (a.popularityScore ?? 0) || a.name.localeCompare(b.name))
++    .sort(
++      (a, b) =>
++        (b.popularityScore ?? 0) - (a.popularityScore ?? 0) ||
++        hallmarkRank(a.slug, ICONIC_TRENDING_HALLMARKS) - hallmarkRank(b.slug, ICONIC_TRENDING_HALLMARKS) ||
++        a.name.localeCompare(b.name),
++    )
+     .slice(0, limit)
+     .map((product) => ({ product, variant: leadVariant(product) }));
+ }
+@@ -45,7 +94,10 @@ export function trendingPerfumes(products: readonly Product[], limit = CAROUSEL_
+ export function newArrivalsCarousel(products: readonly Product[], limit = CAROUSEL_LIMIT): CarouselItem[] {
+   const published = latestArrivals(products, limit);
+   if (published.length > 0) return published;
+-  return products.slice(0, limit).map((product) => ({ product, variant: leadVariant(product) }));
++  return [...products]
++    .sort((a, b) => hallmarkRank(a.slug, NEW_DISCOVERY_HALLMARKS) - hallmarkRank(b.slug, NEW_DISCOVERY_HALLMARKS) || a.name.localeCompare(b.name))
++    .slice(0, limit)
++    .map((product) => ({ product, variant: leadVariant(product) }));
+ }
+ 
+ /** Signature Perfumes: products marked `isSignature` (or `isFeatured`), ordered by popularity. */
+@@ -53,7 +105,12 @@ export function signaturePerfumes(products: readonly Product[], limit = CAROUSEL
+   const marked = products.filter((p) => p.isSignature || p.isFeatured);
+   const pool = marked.length ? marked : [...products];
+   return [...pool]
+-    .sort((a, b) => (b.popularityScore ?? 0) - (a.popularityScore ?? 0) || a.name.localeCompare(b.name))
++    .sort(
++      (a, b) =>
++        (b.popularityScore ?? 0) - (a.popularityScore ?? 0) ||
++        hallmarkRank(a.slug, SIGNATURE_EVENING_HALLMARKS) - hallmarkRank(b.slug, SIGNATURE_EVENING_HALLMARKS) ||
++        a.name.localeCompare(b.name),
++    )
+     .slice(0, limit)
+     .map((product) => ({ product, variant: leadVariant(product) }));
+ }
+@@ -104,3 +161,75 @@ export function drydownShowcase(products: readonly Product[], limit = NARRATIVE_
+   const pool = withNotes.length > 0 ? withNotes : products;
+   return narrativeShowcase(pool, limit);
+ }
++
++export interface DualSpotlightPair {
++  solar: Product;
++  nocturne: Product;
++}
++
++/** Contrasting signature pairings for the editorial dual spotlight. */
++export function dualSpotlight(products: readonly Product[]): DualSpotlightPair | null {
++  if (!products.length) return null;
++  const solar =
++    products.find((p) => p.slug === 'inspired-by-bulgari-aqua-marine') ??
++    products.find((p) => p.collection === 'Aquatic' || p.collection === 'Fresh') ??
++    products[0]!;
++  const nocturne =
++    products.find((p) => p.slug === 'inspired-by-tom-ford-oud-wood') ??
++    products.find((p) => (p.collection === 'Woody' || p.collection === 'Warm') && p.slug !== solar.slug) ??
++    products.find((p) => p.slug !== solar.slug) ??
++    products[0]!;
++  return { solar, nocturne };
++}
++
++export type ScentMoodKey = 'fresh-marine' | 'smoked-woods' | 'amber-resins' | 'velvet-florals';
++
++export interface ScentMoodGroup {
++  key: ScentMoodKey;
++  label: string;
++  icon: string;
++  tagline: string;
++  items: CarouselItem[];
++}
++
++/** Distinct olfactory mood groups for the interactive homepage accordion/tabs. */
++export function curatedMoodGroups(products: readonly Product[]): ScentMoodGroup[] {
++  const getItems = (familyMatcher: (p: Product) => boolean, limit = 4): CarouselItem[] => {
++    return products
++      .filter(familyMatcher)
++      .slice(0, limit)
++      .map((p) => ({ product: p, variant: leadVariant(p) }));
++  };
++
++  return [
++    {
++      key: 'fresh-marine',
++      label: 'Marine & Citric Breeze',
++      icon: '🌊',
++      tagline: 'Sunlit grapefruit, coastal sea salt, and clean Mediterranean mist.',
++      items: getItems((p) => p.collection === 'Aquatic' || p.collection === 'Fresh' || p.slug.includes('aqua') || p.slug.includes('citrus')),
++    },
++    {
++      key: 'smoked-woods',
++      label: 'Smoked Woods & Cedar',
++      icon: '🌲',
++      tagline: 'Charred birch, atlas cedarwood, dark vetiver, and subtle leather.',
++      items: getItems((p) => p.collection === 'Woody' || p.slug.includes('aventus') || p.slug.includes('wood') || p.slug.includes('vetiver')),
++    },
++    {
++      key: 'amber-resins',
++      label: 'Warm Amber & Spices',
++      icon: '🌙',
++      tagline: 'Aged agarwood, bourbon vanilla, cardamom, and intoxicating tonka.',
++      items: getItems((p) => p.collection === 'Warm' || p.slug.includes('oud') || p.slug.includes('amber') || p.slug.includes('opium')),
++    },
++    {
++      key: 'velvet-florals',
++      label: 'Velvet Florals & Musk',
++      icon: '🌸',
++      tagline: 'Damask rose, white neroli, orange blossom, and skin musk.',
++      items: getItems((p) => p.collection === 'Floral' || p.collection === 'Sweet' || p.slug.includes('rose') || p.slug.includes('libre')),
++    },
++  ];
++}
++
+diff --git a/src/pages/Home.module.css b/src/pages/Home.module.css
+index 54142f0..d0bee99 100644
+--- a/src/pages/Home.module.css
++++ b/src/pages/Home.module.css
+@@ -669,6 +669,179 @@
+   padding-top: var(--section);
+ }
+ 
++/* ── Editorial Dual Spotlight Spread ────────────────────────────────── */
++.dualSection {
++  padding-top: var(--section);
++  position: relative;
++}
++
++.dualGrid {
++  display: grid;
++  grid-template-columns: repeat(2, minmax(0, 1fr));
++  gap: var(--s-6);
++  margin-top: var(--s-6);
++}
++
++.dualCard {
++  position: relative;
++  display: grid;
++  grid-template-columns: minmax(0, 0.45fr) minmax(0, 0.55fr);
++  gap: var(--s-5);
++  align-items: center;
++  padding: var(--s-6);
++  border-radius: calc(var(--radius-frame) + 8px);
++  background: var(--surface);
++  border: 1px solid var(--c-line-light);
++  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
++  transition: transform var(--d-slow) var(--ease-out), box-shadow var(--d-slow) var(--ease-out);
++}
++
++.dualCard:hover {
++  transform: translateY(-4px);
++  box-shadow: 0 12px 32px rgba(44, 39, 34, 0.1);
++  border-color: var(--c-gold-decor);
++}
++
++.dualImageCol {
++  position: relative;
++  display: flex;
++  justify-content: center;
++  align-items: center;
++}
++
++.dualPhoto {
++  width: 100%;
++  max-width: 18rem;
++  aspect-ratio: 1 / 1;
++  object-fit: cover;
++  border-radius: var(--radius-frame);
++}
++
++.dualContent {
++  display: flex;
++  flex-direction: column;
++  gap: var(--s-3);
++}
++
++.dualTimeBadge {
++  display: inline-flex;
++  align-items: center;
++  gap: var(--s-1);
++  font-family: var(--f-sans);
++  font-size: var(--t-xs);
++  font-weight: 600;
++  letter-spacing: 0.16em;
++  text-transform: uppercase;
++  color: var(--c-gold-text);
++}
++
++.dualTitle {
++  font-family: var(--f-display);
++  font-size: var(--t-2xl);
++  font-weight: 500;
++  line-height: 1.1;
++  color: var(--ink);
++  text-decoration: none;
++}
++
++.dualTitle:hover {
++  color: var(--c-gold-text);
++}
++
++.dualQuote {
++  font-family: var(--f-display);
++  font-style: italic;
++  font-size: var(--t-base);
++  color: var(--ink-soft);
++  line-height: 1.4;
++  margin: 0;
++}
++
++.dualNotes {
++  display: flex;
++  flex-wrap: wrap;
++  gap: var(--s-1);
++}
++
++.dualNoteTag {
++  padding: 0.2rem 0.55rem;
++  border-radius: 4px;
++  background: rgba(197, 169, 110, 0.12);
++  color: var(--ink);
++  font-family: var(--f-sans);
++  font-size: 0.72rem;
++  letter-spacing: 0.04em;
++}
++
++.dualFooter {
++  display: flex;
++  align-items: center;
++  justify-content: space-between;
++  gap: var(--s-3);
++  margin-top: var(--s-2);
++  padding-top: var(--s-3);
++  border-top: 1px solid var(--c-line-light);
++}
++
++.dualPrice {
++  font-family: var(--f-display);
++  font-size: var(--t-xl);
++  font-weight: 600;
++  color: var(--ink);
++}
++
++/* ── Interactive Scent Mood Section ─────────────────────────────────── */
++.moodSection {
++  padding-top: var(--section);
++}
++
++.moodNav {
++  display: flex;
++  flex-wrap: wrap;
++  justify-content: center;
++  gap: var(--s-3);
++  margin-block: var(--s-6) var(--s-4);
++}
++
++.moodBtn {
++  display: inline-flex;
++  align-items: center;
++  gap: var(--s-2);
++  padding: var(--s-2) var(--s-5);
++  border-radius: 9999px;
++  border: 1px solid var(--c-line-light);
++  background: var(--surface);
++  color: var(--ink-soft);
++  font-family: var(--f-sans);
++  font-size: var(--t-sm);
++  font-weight: 500;
++  cursor: pointer;
++  transition: all var(--d-fast) ease;
++}
++
++.moodBtn:hover {
++  border-color: var(--c-gold-text);
++  color: var(--ink);
++  transform: translateY(-1px);
++}
++
++.moodBtn.activeMood {
++  background: var(--c-ink-dark);
++  color: var(--c-paper);
++  border-color: var(--c-ink-dark);
++  box-shadow: 0 4px 14px rgba(35, 30, 24, 0.15);
++}
++
++.moodTagline {
++  text-align: center;
++  font-family: var(--f-display);
++  font-style: italic;
++  font-size: var(--t-lg);
++  color: var(--ink-soft);
++  max-width: 50ch;
++  margin: 0 auto var(--s-6) auto;
++}
++
+ /* Make yours follows: give it its normal top spacing back. */
+ .bestSellers + .signature .makeInner {
+   padding-top: var(--section);
+@@ -678,12 +851,18 @@
+   .bestGrid {
+     grid-template-columns: repeat(2, minmax(0, 1fr));
+   }
++  .dualGrid {
++    grid-template-columns: 1fr;
++  }
+ }
+ 
+ @media (max-width: 860px) {
+   .tiles {
+     grid-template-columns: repeat(2, minmax(0, 1fr));
+   }
++  .dualCard {
++    grid-template-columns: 1fr;
++  }
+ }
+ 
+ @media (max-width: 560px) {
+@@ -691,4 +870,9 @@
+   .bestGrid {
+     grid-template-columns: 1fr;
+   }
++  .moodNav {
++    justify-content: flex-start;
++    overflow-x: auto;
++    padding-bottom: var(--s-2);
++  }
+ }
+diff --git a/src/pages/Home.tsx b/src/pages/Home.tsx
+index d11a3bf..037ce8a 100644
+--- a/src/pages/Home.tsx
++++ b/src/pages/Home.tsx
+@@ -1,15 +1,24 @@
+ import { useMemo, useRef, useState } from 'react';
+ import { NarrativeStage } from '../narrative/NarrativeStage';
+ import { Link, useLoaderData } from 'react-router';
++import { Moon, Sun } from 'lucide-react';
+ import type { Product } from '../data/catalog';
+-import { drydownShowcase, narrativeShowcase, type CarouselItem } from '../data/selections';
++import {
++  curatedMoodGroups,
++  dualSpotlight,
++  drydownShowcase,
++  narrativeShowcase,
++  type CarouselItem,
++  type ScentMoodKey,
++} from '../data/selections';
+ import { listFamilies, listHomepageCarousels, listProducts } from '../data/repository';
+ import { useNarrativeTier } from '../narrative/useNarrativeTier';
+ import { Botanical } from '../components/Botanical';
+ import { BottlePreview } from '../components/BottlePreview';
+-import { ButtonAnchor, ButtonLink } from '../components/Button';
++import { Button, ButtonAnchor, ButtonLink } from '../components/Button';
+ import { CollectionBottle } from '../components/CollectionBottle';
+ import { Drydown } from '../components/Drydown';
++import { Interactive3DGifting } from '../components/Interactive3DGifting';
+ import { NoteGlyph } from '../components/NoteGlyph';
+ import { FamilyRing } from '../components/FamilyRing';
+ import { ImageryPending } from '../components/ImageryPending';
+@@ -18,6 +27,8 @@ import { MistField } from '../components/MistField';
+ import { ProductCard } from '../components/ProductCard';
+ import { ProductCarousel } from '../components/ProductCarousel';
+ import { Reveal } from '../components/Reveal';
++import { useBag } from '../store/bag';
++import { useToast } from '../store/toast';
+ import { useMedia, useScrollProgress } from '../scroll/useScrollProgress';
+ import sunflowers800 from '../assets/editorial/sunflowers-800.webp';
+ import sunflowers1400 from '../assets/editorial/sunflowers-1400.webp';
+@@ -30,8 +41,6 @@ export async function loader() {
+   return { products, families, carousels };
+ }
+ 
+-const NAME_MAX = 18;
+-
+ /** Mood lines from the previous site's scent tiles (only these three had them). */
+ const FAMILY_MOOD: Record<string, string> = {
+   Fresh: 'Energize. Vitalize. Awaken.',
+@@ -58,11 +67,14 @@ export default function Home() {
+       onSale: CarouselItem[];
+     };
+   };
+-  const [name, setName] = useState('');
+   const [carouselTab, setCarouselTab] = useState<'trending' | 'newArrivals' | 'onSale' | 'signature'>('trending');
++  const [activeMoodKey, setActiveMoodKey] = useState<ScentMoodKey>('fresh-marine');
+   const { tier, fail } = useNarrativeTier();
+   const sequence = useRef<HTMLDivElement>(null);
+ 
++  const addProduct = useBag((s) => s.addProduct);
++  const showToast = useToast((s) => s.show);
++
+   const hero = useRef<HTMLElement>(null);
+   const desktop = useMedia('(min-width: 900px)');
+   const reduced = useMedia('(prefers-reduced-motion: reduce)');
+@@ -74,6 +86,12 @@ export default function Home() {
+   );
+   const showcaseSix = useMemo(() => narrativeShowcase(products), [products]);
+   const drydownSix = useMemo(() => drydownShowcase(products), [products]);
++  const spotlight = useMemo(() => dualSpotlight(products), [products]);
++  const moodGroups = useMemo(() => curatedMoodGroups(products), [products]);
++  const activeMoodGroup = useMemo(
++    () => moodGroups.find((m) => m.key === activeMoodKey) ?? moodGroups[0],
++    [moodGroups, activeMoodKey],
++  );
+ 
+   const carouselTabs = useMemo(
+     () => [
+@@ -291,7 +309,7 @@ export default function Home() {
+ 
+       {/* ── Featured Multi-Collection Carousel (Trending, New Arrivals, Sale) ── */}
+       <ProductCarousel
+-        eyebrow={activeCarousel.eyebrow}
++        eyebrow="Curated Masterpieces"
+         title={activeCarousel.title}
+         accentWord={activeCarousel.accentWord}
+         items={activeCarousel.items}
+@@ -301,119 +319,173 @@ export default function Home() {
+         onTabChange={(id) => setCarouselTab(id as any)}
+       />
+ 
+-      {/* ── Trending Fragrances Showcase (prominently displayed) ────── */}
+-      <section className={`${styles.trendingSection} page-width`} aria-labelledby="trending-title">
+-        <Reveal as="header" className={styles.sectionHeadRow}>
+-          <div>
+-            <p className="eyebrow eyebrow--lead">In High Demand</p>
+-            <h2 id="trending-title" className={styles.h2}>
+-              Trending <em>perfumes.</em>
+-            </h2>
+-          </div>
+-          <ButtonLink to="/collection?sort=popularity" variant="quiet" arrow>
+-            View all trending
+-          </ButtonLink>
+-        </Reveal>
+-        <ul className={styles.bestGrid}>
+-          {carousels.trending.slice(0, 4).map((item) => (
+-            <li key={`trending-grid-${item.product.slug}`}>
+-              <ProductCard product={item.product} variant={item.variant} />
+-            </li>
+-          ))}
+-        </ul>
+-      </section>
+-
+-      {/* ── Dedicated Arrivals & Sale Carousels ──────────────────────── */}
+-      <ProductCarousel
+-        eyebrow="Just bottled"
+-        title="New"
+-        accentWord="arrivals."
+-        items={carousels.newArrivals}
+-        viewAllTo="/collection?sort=newest"
+-      />
++      {/* ── 1. Editorial Dual Spotlight Spread: Day vs Night Harmonies ── */}
++      {spotlight && (
++        <section className={`${styles.dualSection} page-width`} aria-labelledby="dual-title">
++          <Reveal as="header" className={styles.sectionHeadRow}>
++            <div>
++              <p className="eyebrow eyebrow--lead">Editorial Contrasts</p>
++              <h2 id="dual-title" className={styles.h2}>
++                Day & Night <em>harmonies.</em>
++              </h2>
++            </div>
++            <ButtonLink to="/collection" variant="quiet" arrow>
++              Explore all 178 compositions
++            </ButtonLink>
++          </Reveal>
++          <div className={styles.dualGrid}>
++            {/* Solar Day Card */}
++            <article className={styles.dualCard}>
++              <div className={styles.dualImageCol}>
++                {spotlight.solar.image ? (
++                  <img
++                    className={styles.dualPhoto}
++                    src={spotlight.solar.image.src}
++                    srcSet={spotlight.solar.image.srcSet}
++                    alt={spotlight.solar.name}
++                    loading="lazy"
++                  />
++                ) : (
++                  <ImageryPending subject={spotlight.solar.name} family="Aquatic" shape="shoulder" ratio="1 / 1" />
++                )}
++              </div>
++              <div className={styles.dualContent}>
++                <span className={styles.dualTimeBadge}>
++                  <Sun size={14} /> Solar Day · Crisp & Electric
++                </span>
++                <Link to={`/product/${spotlight.solar.slug}`} className={styles.dualTitle}>
++                  {spotlight.solar.name}
++                </Link>
++                <p className={styles.dualQuote}>
++                  "A brisk breath of Mediterranean grapefruit, Italian neroli, and sun-warmed white cedar."
++                </p>
++                <div className={styles.dualNotes}>
++                  {(spotlight.solar.notes.top.length ? spotlight.solar.notes.top : ['Grapefruit', 'Neroli', 'White Cedar']).map(
++                    (note) => (
++                      <span key={note} className={styles.dualNoteTag}>
++                        {note}
++                      </span>
++                    ),
++                  )}
++                </div>
++                <div className={styles.dualFooter}>
++                  <span className={styles.dualPrice}>₹{spotlight.solar.price}</span>
++                  <Button
++                    variant="quiet"
++                    onClick={() => {
++                      addProduct(spotlight.solar);
++                      showToast(`Added ${spotlight.solar.name} to your bag.`, { label: 'View bag', to: '/bag' });
++                    }}
++                  >
++                    Add to bag
++                  </Button>
++                </div>
++              </div>
++            </article>
+ 
+-      {carousels.onSale.length > 0 && (
+-        <ProductCarousel
+-          eyebrow="Special offer"
+-          title="On"
+-          accentWord="sale."
+-          items={carousels.onSale}
+-          viewAllTo="/collection?sort=price-asc"
+-        />
++            {/* Nocturne Velvet Card */}
++            <article className={styles.dualCard}>
++              <div className={styles.dualImageCol}>
++                {spotlight.nocturne.image ? (
++                  <img
++                    className={styles.dualPhoto}
++                    src={spotlight.nocturne.image.src}
++                    srcSet={spotlight.nocturne.image.srcSet}
++                    alt={spotlight.nocturne.name}
++                    loading="lazy"
++                  />
++                ) : (
++                  <ImageryPending subject={spotlight.nocturne.name} family="Woody" shape="shoulder" ratio="1 / 1" />
++                )}
++              </div>
++              <div className={styles.dualContent}>
++                <span className={styles.dualTimeBadge}>
++                  <Moon size={14} /> Nocturne Velvet · Smoky & Opulent
++                </span>
++                <Link to={`/product/${spotlight.nocturne.slug}`} className={styles.dualTitle}>
++                  {spotlight.nocturne.name}
++                </Link>
++                <p className={styles.dualQuote}>
++                  "Smoky agarwood, aromatic cardamom, and an enveloping base of vanilla and amber resin."
++                </p>
++                <div className={styles.dualNotes}>
++                  {(spotlight.nocturne.notes.top.length ? spotlight.nocturne.notes.top : ['Agarwood', 'Cardamom', 'Amber Resin']).map(
++                    (note) => (
++                      <span key={note} className={styles.dualNoteTag}>
++                        {note}
++                      </span>
++                    ),
++                  )}
++                </div>
++                <div className={styles.dualFooter}>
++                  <span className={styles.dualPrice}>₹{spotlight.nocturne.price}</span>
++                  <Button
++                    variant="quiet"
++                    onClick={() => {
++                      addProduct(spotlight.nocturne);
++                      showToast(`Added ${spotlight.nocturne.name} to your bag.`, { label: 'View bag', to: '/bag' });
++                    }}
++                  >
++                    Add to bag
++                  </Button>
++                </div>
++              </div>
++            </article>
++          </div>
++        </section>
+       )}
+ 
+-      <ProductCarousel
+-        eyebrow="House editions"
+-        title="Signature"
+-        accentWord="perfumes."
+-        items={carousels.signature}
+-        viewAllTo="/collection?sort=featured"
+-      />
++      {/* ── 2. Interactive Olfactory Mood Navigator ─────────────────── */}
++      {activeMoodGroup && (
++        <section className={`${styles.moodSection} page-width`} aria-labelledby="mood-title">
++          <Reveal as="header" className={styles.sectionHeadRow}>
++            <div>
++              <p className="eyebrow eyebrow--lead">Sensory Intentions</p>
++              <h2 id="mood-title" className={styles.h2}>
++                Navigate by <em>olfactory mood.</em>
++              </h2>
++            </div>
++            <ButtonLink to="/collection" variant="quiet" arrow>
++              View collection
++            </ButtonLink>
++          </Reveal>
+ 
+-      {/* ── Best sellers ─────────────────────────────────────────────── */}
+-      <section className={`${styles.bestSellers} page-width`} aria-labelledby="best-title">
+-        <Reveal as="header" className={styles.sectionHeadRow}>
+-          <div>
+-            <p className="eyebrow eyebrow--lead">Our best sellers</p>
+-            <h2 id="best-title" className={styles.h2}>
+-              Loved <em>first.</em>
+-            </h2>
++          {/* Interactive Mood Tabs */}
++          <div className={styles.moodNav} role="tablist" aria-label="Fragrance Moods">
++            {moodGroups.map((group) => {
++              const isActive = group.key === activeMoodKey;
++              return (
++                <button
++                  key={group.key}
++                  type="button"
++                  role="tab"
++                  aria-selected={isActive}
++                  className={[styles.moodBtn, isActive ? styles.activeMood : ''].join(' ')}
++                  onClick={() => setActiveMoodKey(group.key)}
++                >
++                  <span>{group.icon}</span>
++                  <span>{group.label}</span>
++                </button>
++              );
++            })}
+           </div>
+-          <ButtonLink to="/collection" variant="quiet" arrow>
+-            View all
+-          </ButtonLink>
+-        </Reveal>
+-        <ul className={styles.bestGrid}>
+-          {products.slice(0, 4).map((p) => (
+-            <li key={p.slug}>
+-              <ProductCard product={p} />
+-            </li>
+-          ))}
+-        </ul>
+-      </section>
+ 
+-      {/* ── Make yours ───────────────────────────────────────────────── */}
+-      <section id="make" className={styles.signature} aria-labelledby="make-title" tabIndex={-1}>
+-        <div className={`${styles.makeInner} page-width`}>
+-          <div className={styles.makeArt}>
+-            <BottlePreview name={name} />
+-          </div>
+-          <Reveal className={styles.makeCopy}>
+-            <p className="eyebrow eyebrow--lead">Make yours</p>
+-            <h2 id="make-title" className={styles.h3}>
+-              Make it <em>yours.</em>
+-            </h2>
+-            <p className={styles.makeLine}>A gift that lasts a lifetime.</p>
+-            <p className={styles.body}>
+-              Choose notes for each layer and the name on the label.
+-            </p>
+-            <div className={styles.field}>
+-              <label htmlFor="label-name">Name on the label</label>
+-              <input
+-                id="label-name"
+-                type="text"
+-                maxLength={NAME_MAX}
+-                autoComplete="off"
+-                placeholder="Your name"
+-                value={name}
+-                onChange={(e) => setName(e.target.value)}
+-                aria-describedby="label-name-hint"
+-              />
+-              <span id="label-name-hint" className={styles.hint}>
+-                Up to {NAME_MAX} characters. Shown on the label preview.
+-              </span>
+-            </div>
+-            <div className={styles.makeActions}>
+-              <ButtonLink to={name.trim() ? `/make?name=${encodeURIComponent(name.trim())}` : '/make'}>
+-                Start your blend
+-              </ButtonLink>
+-              <ButtonAnchor href="#collection" variant="ghost">
+-                Shop the collection
+-              </ButtonAnchor>
+-            </div>
+-          </Reveal>
+-        </div>
+-      </section>
++          {/* Mood Tagline */}
++          <p className={styles.moodTagline}>"{activeMoodGroup.tagline}"</p>
++
++          {/* 4 Tailored, Non-repeating Fragrances for Active Mood */}
++          <ul className={styles.bestGrid}>
++            {activeMoodGroup.items.map((item) => (
++              <li key={`mood-${activeMoodGroup.key}-${item.product.slug}`}>
++                <ProductCard product={item.product} variant={item.variant} />
++              </li>
++            ))}
++          </ul>
++        </section>
++      )}
++
++      {/* ── 3. Interactive 3D Gifting Atelier Studio ─────────────────── */}
++      <Interactive3DGifting products={products} />
+     </div>
+   );
+ }
+-- 
+2.52.0.windows.1
+

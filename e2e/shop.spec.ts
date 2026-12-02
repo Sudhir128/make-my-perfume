@@ -169,8 +169,13 @@ test.describe('product page', () => {
     await expect(page.getByText('6–8 hours')).toBeVisible();
     await page.getByText('Ingredients & details').click();
     await expect(page.getByText(/Denatured alcohol · Parfum · Aqua · Geraniol/)).toBeVisible();
-    await page.getByRole('button', { name: 'Flask view' }).click();
-    await expect(page.getByRole('button', { name: 'Flask view' })).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('button', { name: 'Label view' }).click();
+    await expect(page.getByRole('button', { name: 'Label view' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByText('Custom Flacon Inscription').or(page.getByText('Bespoke Label'))).toBeVisible();
+    await page.getByRole('button', { name: 'Notes view' }).click();
+    await expect(page.getByText('Olfactory Architecture')).toBeVisible();
+    await page.getByRole('button', { name: 'Format view' }).click();
+    await expect(page.getByText('Format & Volume Scale')).toBeVisible();
     const qty = page.getByRole('group', { name: 'Quantity, Azure Skin' });
     await qty.getByRole('button', { name: /Increase/ }).click();
     await qty.getByRole('button', { name: /Increase/ }).click();
@@ -388,8 +393,21 @@ test.describe('profile', () => {
     await page.route('https://mock-supabase.local/auth/v1/logout**', async (route) => {
       await route.fulfill({ status: 204, body: '' });
     });
+    await page.route('https://mock-supabase.local/rest/v1/rpc/list_my_orders', async (route) => {
+      await route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
+    });
     await page.addInitScript(() => {
-      window.localStorage.setItem('mmp_customer_user', JSON.stringify({ id: 'c1', email: 'meera@example.com' }));
+      window.localStorage.setItem(
+        'mmp.customer.auth.v1',
+        JSON.stringify({
+          access_token: 'mock-jwt-customer',
+          token_type: 'bearer',
+          expires_in: 36000,
+          expires_at: 2524608000,
+          refresh_token: 'mock-refresh-customer',
+          user: { id: 'c1', email: 'meera@example.com', user_metadata: { full_name: 'Meera Krishnan' } },
+        }),
+      );
     });
     await page.goto('/profile');
     await expect(page.getByText('meera@example.com')).toBeVisible();
@@ -414,7 +432,7 @@ test.describe('profile', () => {
     await page.getByRole('button', { name: 'Sign out' }).click();
     await page.getByRole('button', { name: 'Yes, sign out' }).click();
     await expect(page.getByText('Signed out successfully.')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Sign in to Account' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Log in' })).toBeVisible();
   });
 });
 
@@ -500,11 +518,14 @@ test.describe('admin portal', () => {
       signedIn = false;
       await route.fulfill({ status: 204, body: '' });
     });
-    for (const rpc of ['admin_list_products', 'admin_list_orders', 'admin_list_activity_logs', 'admin_list_admins']) {
+    for (const rpc of ['admin_list_products', 'admin_list_orders', 'admin_list_personalised_orders', 'admin_list_activity_logs', 'admin_list_admins']) {
       await page.route(`**/rest/v1/rpc/${rpc}`, async (route) => {
         await route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
       });
     }
+    await page.route('https://mock-supabase.local/rest/v1/custom_perfume_sizes**', async (route) => {
+      await route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
+    });
     await page.route('**/rest/v1/rpc/admin_list_taxonomy', async (route) => {
       await route.fulfill({
         status: 200,
@@ -531,8 +552,9 @@ test.describe('admin portal', () => {
     await expect(page.getByRole('contentinfo')).toHaveCount(0);
 
     // Verify "View Website" link in admin panel top actions
-    const viewSiteLink = page.getByRole('link', { name: /View Website/i });
+    const viewSiteLink = page.getByRole('link', { name: /View storefront/i });
     await expect(viewSiteLink).toBeVisible();
+    await expect(viewSiteLink).toContainText(/View Website/i);
     await expect(viewSiteLink).toHaveAttribute('href', '/');
     await expect(viewSiteLink).toHaveAttribute('target', '_blank');
 

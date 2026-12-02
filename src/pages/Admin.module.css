@@ -606,3 +606,300 @@
   }
 }
 
+/* ── FULFILLMENT & TRACKING CONTROLS ─────────────────────────────────────── */
+.fulfillmentCell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  min-width: 11rem;
+}
+
+.trackingBadgeRow {
+  display: flex;
+  align-items: center;
+  gap: var(--s-1);
+}
+
+.shippingBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.shippingBadge[data-shipping='unfulfilled'] {
+  background: rgba(120, 110, 100, 0.12);
+  color: var(--ink-soft);
+  border-color: var(--line);
+}
+
+.shippingBadge[data-shipping='label_created'] {
+  background: rgba(197, 160, 89, 0.18);
+  color: var(--c-gold-dark, #8b6b23);
+  border-color: rgba(197, 160, 89, 0.4);
+}
+
+.shippingBadge[data-shipping='in_transit'] {
+  background: rgba(43, 108, 176, 0.12);
+  color: #2b6cb0;
+  border-color: rgba(43, 108, 176, 0.35);
+}
+
+.shippingBadge[data-shipping='out_for_delivery'] {
+  background: rgba(214, 158, 46, 0.18);
+  color: #b7791f;
+  border-color: rgba(214, 158, 46, 0.4);
+}
+
+.shippingBadge[data-shipping='delivered'] {
+  background: rgba(47, 133, 90, 0.15);
+  color: #2f855a;
+  border-color: rgba(47, 133, 90, 0.35);
+}
+
+.shippingBadge[data-shipping='failed_attempt'],
+.shippingBadge[data-shipping='rto'] {
+  background: rgba(229, 62, 62, 0.15);
+  color: var(--c-error);
+  border-color: rgba(229, 62, 62, 0.35);
+}
+
+.trackingInfoLine {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--t-xs);
+  color: var(--ink-soft);
+}
+
+.courierTag {
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.trackingNum {
+  font-family: monospace;
+  font-size: 0.75rem;
+  max-width: 8rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trackLinkBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent);
+  padding: 2px;
+  border-radius: var(--radius-xs);
+  transition: color var(--d-fast) var(--ease-out);
+}
+
+.trackLinkBtn:hover {
+  color: var(--c-gold-dark, #8b6b23);
+}
+
+.fulfillmentTriggerBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 2rem;
+  padding: 0 var(--s-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--t-xs);
+  font-weight: 500;
+  cursor: pointer;
+  transition: all var(--d-fast) var(--ease-out);
+  white-space: nowrap;
+}
+
+.fulfillmentTriggerBtn:hover {
+  border-color: var(--accent);
+  background: var(--c-parchment);
+  color: var(--ink);
+}
+
+/* ── MODAL DIALOG & BACKDROP ─────────────────────────────────────────────── */
+.modalOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(15, 13, 11, 0.72);
+  backdrop-filter: blur(4px);
+  display: grid;
+  place-items: center;
+  padding: var(--s-4);
+  overflow-y: auto;
+}
+
+.modalDialog {
+  position: relative;
+  width: min(100%, 36rem);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-frame);
+  box-shadow: var(--e3);
+  padding: var(--s-6);
+  display: grid;
+  gap: var(--s-4);
+  animation: modalFadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes modalFadeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.modalHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s-3);
+  border-bottom: 1px solid var(--line);
+  padding-bottom: var(--s-3);
+}
+
+.modalTitle {
+  font-family: var(--f-text);
+  font-size: var(--t-lg);
+  font-weight: 600;
+  margin: 0;
+}
+
+.modalCloseBtn {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: all var(--d-fast) var(--ease-out);
+}
+
+.modalCloseBtn:hover {
+  color: var(--ink);
+  border-color: var(--ink);
+  background: var(--c-parchment);
+}
+
+.orderMetaBanner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.orderMetaTitle {
+  font-size: var(--t-sm);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.orderMetaSub {
+  font-size: var(--t-xs);
+  color: var(--ink-soft);
+}
+
+.modalForm {
+  display: grid;
+  gap: var(--s-4);
+}
+
+.modalActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  border-top: 1px solid var(--line);
+  padding-top: var(--s-4);
+}
+
+.modalActionsRight {
+  display: flex;
+  gap: var(--s-2);
+  align-items: center;
+  margin-left: auto;
+}
+
+.externalTrackBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--t-xs);
+  font-weight: 500;
+  color: var(--accent);
+  text-decoration: underline;
+  cursor: pointer;
+  transition: color var(--d-fast) var(--ease-out);
+}
+
+.externalTrackBtn:hover {
+  color: var(--c-gold-dark, #8b6b23);
+}
+
+.linkBtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.paginationRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  margin-top: var(--s-4);
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--line);
+}
+
+.paginationInfo {
+  font-size: var(--t-xs);
+  color: var(--ink-soft);
+}
+
+.batchBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: var(--s-2) var(--s-3);
+  margin-bottom: var(--s-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+  background: var(--bg);
+}
+
+
+

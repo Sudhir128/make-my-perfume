@@ -1,0 +1,842 @@
+{
+  "sitemap_url": "https://www.makemyperfumestore.com/sitemap/products.xml",
+  "total_urls": 136,
+  "products": {
+    "1-million-lucky": {
+      "base_slug": "1-million-lucky",
+      "urls": [
+        "https://www.makemyperfumestore.com/products/1-million-lucky-150-ml/26",
+        "https://www.makemyperfumestore.com/products/1-million-lucky-100-ml/25",
+        "https://www.makemyperfumestore.com/products/1-million-lucky-50-ml/24"
+      ],
+      "representative_url": "https://www.makemyperfumestore.com/products/1-million-lucky-100-ml/25",
+      "site_name": "1 MILLION LUCKY 100 ML",
+      "image_url": "https://productimages.withfloats.com/new-converted/693a730b600224c6c6764b97.png",
+      "description": "",
+      "notes": {
+        "top": [],
+        "heart": [],
+        "base": []
+      },
+      "fetch_error": null
+    },
+    "1-million-prive": {
+      "base_slug": "1-million-prive",
+      "urls": [
+        "https://www.makemyperfumestore.com/products/1-million-prive-150-ml/23",
+        "https://www.makemyperfumestore.com/products/1-million-prive-100-ml/22",
+        "https://www.makemyperfumestore.com/products/1-million-prive/21"
+      ],
+      "representative_url": "https://www.makemyperfumestore.com/products/1-million-prive-100-ml/22",
+      "site_name": "1 MILLION PRIVE 100 ML",
+      "image_url": "https://productimages.withfloats.com/new-converted/693a72356056c1a22ecef33d.png",
+      "description": "",
+      "notes": {
+        "top": [],
+        "heart": [],
+        "base": []
+      },
+      "fetch_error": null
+    },
+    "azzaro": {
+      "base_slug": "azzaro",
+      "urls": [
+        "https://www.makemyperfumestore.com/products/azzaro-50-ml/3",
+        "https://www.makemyperfumestore.com/products/azzaro-100ml/8",
+        "https://www.makemyperfumestore.com/products/azzaro-150ml/9"
+      ],
+      "representative_url": "https://www.makemyperfumestore.com/products/azzaro-100ml/8",
+      "site_name": "AZZARO 100ML",
+      "image_url": "https://productimages.withfloats.com/new-converted/6937f35b4c05dc732c7f358f.jpg",
+      "description": "",
+      "notes": {
+        "top": [],
+        "heart": [],
+        "base": []
+      },
+      "fetch_error": null
+    },
+    "azzaro-chrome-eau-de-parfum": {
+      "base_slug": "azzaro-chrome-eau-de-parfum",
+      "urls": [
+        "https://www.makemyperfumestore.com/products/azzaro-chrome-eau-de-parfum-50-ml/2",
+        "https://www.makemyperfumestore.com/products/azzaro-chrome-eau-de-parfum-100-ml/6",
+        "https://www.makemyperfumestore.com/products/azzaro-chrome-eau-de-parfum-150-ml/7"
+      ],
+      "representative_url": "https://www.makemyperfumestore.com/products/azzaro-chrome-eau-de-parfum-100-ml/6",
+      "site_name": "AZZARO Chrome Eau de parfum 100 ML",
+      "image_url": "https://productimages.withfloats.com/new-converted/6936976c4370268f026f9844.jpg",
+      "description": "",
+      "notes": {
+        "top": [],
+        "heart": [],
+        "base": []
+      },
+      "fetch_error": null
+    },
+    "azzaro-wanted": {
+      "base_slug": "azzaro-wanted",
+      "urls": [
+        "https://www.makemyperfumestore.com/products/azzaro-wanted/137"
+      ],
+      "representative_url": "https://www.makemyperfumestore.com/products/azzaro-wanted/137",
+      "site_name": "Azzaro Wanted",
+      "image_url": "https://productimages.withfloats.com/new-converted/699b0c9dc75957f0c5d136af.jpg",
+      "description": "Azzaro Wanted – Bold, Addictive, Irresistible Azzaro Wanted is a powerful woody-spicy fragrance for the confident man who lives life on his own terms. Designed for those who dare to stand out, this iconic scent blends fresh citrus, warm spices, and deep woody notes to create an unforgettable signature. Fragrance Profile Top Notes: Lemon, Ginger Heart Notes: Cardamom, Juniper Base Notes: Tonka Bean, Amberwood, Vetiver Why You’ll Love It Long-lasting and attention-grabbing Perfect for evening wear & special occasions Masculine, warm, and seductive character Signature scent for modern gentlemen",
+      "notes": {
+        "top": [
+          "Lemon",
+          "Ginger"
+        ],
+        "heart": [
+          "Cardamom",
+          "Juniper"
+        ],
+        "base": [
+          "Tonka Bean",
+          "Amberwood",
+          "Vetiver"
+        ]
+      },
+      "fetch_error": null
+    },
+    "bulgari-bvlgari-aqua-pour-homme-atlantiqve": {
+      "base_slug": "bulgari-bvlgari-aqua-pour-homme-atlantiqve",
+      "urls": [
+        "https://www.makemyperfumestore.com/products/bulgari-bvlgari-aqua-pour-homme-atlantiqve-50-ml/4",
+        "https://www.makemyperfumestore.com/products/bulgari-bvlgari-aqua-pour-homme-atlantiqve-100ml/10",
+        "https://www.makemyperfumestore.com/products/bulgari-bvlgari-aqua-pour-homme-atlantiqve-150ml/11"
+      ],
+      "representative_url": "https://www.makemyperfumestore.com/products/bulgari-bvlgari-aqua-pour-homme-atlantiqve-100ml/10",
+      "site_name": "BULGARI BVLGARI Aqua Pour Homme Atlantiqve 100ML",
+      "image_url": "https://productimages.withfloats.com/new-converted/693921d6020e939c761a625c.jpg",
+      "description": "",
+      "notes": {
+        "top": [],
+        "heart": [],
+        "base": []
+      },
+      "fetch_error": null
+    },
+    "bulgari-bvlgari-man-in-black-all-black": {
+      "base_slug": "bulgari-bvlgari-man-in-black-all-black",
+      "urls": [
+        "https://www.makemyperfumestore.com/products/bulgari-bvlgari-man-in-black-all-black-150ml/40",
+        "https://www.makemyperfumestore.com/products/bulgari-bvlgari-man-in-black-all-black-100-ml/39",
+        "https://www.makemyperfumestore.com/products/bulgari-bvlgari-man-in-black-all-black-50-ml/5"
+      ],
+      "representative_url": "https://www.makemyperfumestore.com/products/bulgari-bvlgari-man-in-black-all-black-100-ml/39",
+      "site_name": "BULGARI BVLGARI Man In Black “All Black” 100 ML",
+      "image_url": "https://productimages.withfloats.com/new-converted/693abb279f6561c87fbe770a.jpg",
+      "description": "",
+      "notes": {
+        "top": [],
+        "heart": [],
+        "base": []
+      },
+      "fetch_error": null
+    },
+    "giorgio-armani-acqua-di-gio": {
+      "base_slug": "giorgio-armani-acqua-di-gio",
+      "urls": [
+        "https://www.makemyperfumestore.com/products/giorgio-armani-acqua-di-gio-150ml/136",
+        "https://www.makemyperfumestore.com/products/giorgio-armani-acqua-di-gio-100ml/135",
+        "https://www.makemyperfumestore.com/products/giorgio-armani-acqua-di-gio-50ml/134"
+      ],
+      "representative_url": "https://www.makemyperfumestore.com/products/giorgio-armani-acqua-di-gio-100ml/135",
+      "site_name": "GIORGIO ARMANI ACQUA DI GIO 100ML",
+      "image_url": "https://productimages.withfloats.com/new-converted/694e2b12d81945f87a3c3880.png",
+      "description": "",
+      "notes": {
+        "top": [],
+        "heart": [],
+        "base": []
+      },
+      "fetch_error": null
+    },
+    "giorgio-armani-acqua-di-gio-absolu": {
+      "base_slug": "giorgio-armani-acqua-di-gio-absolu",
+      "urls": [
+        "https://www.makemyperfumestore.com/products/giorgio-armani-acqua-di-gio-absolu-150ml/127",
+        "https://www.makemyperfumestore.com/products/giorgio-armani-acqua-di-gio-absolu-100ml/126",
+        "https://www.makemyperfumestore.com/products/giorgio-armani-acqua-di-gio-absolu-50ml/125"
+      ],
+      "representative_url": "https://www.makemyperfumestore.com/products/giorgio-armani-acqua-di-gio-absolu-100ml/126",
+      "site_name": "GIORGIO ARMANI ACQUA DI GIO ABSOLU 100ML",
+      "image_url": "https://productimages.withfloats.com/new-converted/694e27ca6850f5424ac3c1cf.png",
+      "description": "",
+      "notes": {
+        "top": [],
+        "heart": [],
+        "base": []
+      },
+      "fetch_error": null
+    },
+    "giorgio-armani-acqua-di-gio-profumo": {
+      "base_slug": "giorgio-armani-acqua-di-gio-profumo",
+      "urls": [
+        "https://www.makemyperfumestore.com/products/giorgio-armani-acqua-di-gio-profumo-150ml/133",
+        "https://www.makemyperfumestore.com/products/giorgio-armani-acqua-di-gio-profumo-100ml/132",
+        "https://www.makemyperfumestore.com/products/giorgio-armani-acqua-di-gio-profumo-50ml/131"
+      ],
+      "representative_url": "https://www.makemyperfumestore.com/products/giorgio-armani-acqua-di-gio-profumo-100ml/132",
+      "site_name": "GIORGIO ARMANI ACQUA DI GIO PROFUMO 100ML",
+      "image_url": "https://productimages.withfloats.com/new-converted/694e2a2b960fd1a3dc86b2c5.png",
+      "description": "",
+      "notes": {
+        "top": [],
+        "heart": [],
+        "base": []
+      },
+      "fetch_error": null
+    },
+    "giorgio-armani-acqua-di-gio-profundo": {
+      "base_slug": "giorgio-armani-acqua-di-gio-profundo",
+      "urls": [
+        "https://www.makemyperfumestore.com/products/giorgio-armani-acqua-di-gio-profundo-150ml/130",
+        "https://www.makemyperfumestore.com/products/giorgio-armani-acqua-di-gio-profundo-100ml/129",
+        "https://www.makemyperfumestore.com/products/giorgio-armani-acqua-di-gio-profundo-50ml/128"
+      ],
+      "representative_url": "https://www.makemyperfumestore.com/products/giorgio-armani-acqua-di-gio-profundo-100ml/129",
+      "site_name": "GIORGIO ARMANI ACQUA DI GIO PROFUNDO 100ML",
+      "image_url": "https://productimages.withfloats.com/new-converted/695e43cf4b1595b4292d393b.jpg",
+      "description": "",
+      "notes": {
+        "top": [],
+        "heart": [],
+        "base": []
+      },
+      "fetch_error": null
+    },
+    "giorgio-armani-armani-prive-oud-royal": {
+      "base_slug": "giorgio-armani-armani-prive-oud-royal",
+      "urls": [
+        "https://www.makemyperfumestore.com/products/giorgio-armani-armani-prive-oud-royal-150ml/118",
+        "https://www.makemyperfumestore.com/products/giorgio-armani-armani-prive-oud-royal-100ml/117",
+        "https://www.makemyperfumestore.com/products/giorgio-armani-armani-prive-oud-royal-50ml/116"
+      ],
+      "representative_url": "https://www.makemyperfumestore.com/products/giorgio-armani-armani-prive-oud-royal-100ml/117",
+      "site_name": "GIORGIO ARMANI ARMANI PRIVE OUD ROYAL 100ML",
+      "image_url": "https://productimages.withfloats.com/new-converted/694e213362784432347de537.png",
+      "description": "",
+      "notes": {
+        "top": [],
+        "heart": [],
+        "base": []
+      },
+      "fetch_error": null
+    },
+    "giorgio-armani-code-perfume": {
+      "base_slug": "giorgio-armani-code-perfume",
+      "urls": [
+        "https://www.makemyperfumestore.com/products/giorgio-armani-code-perfume-150ml/121",
+        "https://www.makemyperfumestore.com/products/giorgio-armani-code-perfume-100ml/120",
+        "https://www.makemyperfumestore.com/products/giorgio-armani-code-perfume-50ml/119"
+      ],
+      "representative_url": "https://www.makemyperfumestore.com/products/giorgio-armani-code-perfume-100ml/120",
+      "site_name": "GIORGIO ARMANI CODE PERFUME 100ML",
+      "image_url": "https://productimages.withfloats.com/new-converted/694e23131c54f3188cfbd8ff.png",
+      "description": "",
+      "notes": {
+        "top": [],
+        "heart": [],
+        "base": []
+      },
+      "fetch_error": null
+    },
+    "giorgio-armani-stronger-with-you": {
+      "base_slug": "giorgio-armani-stronger-with-you",
+      "urls": [
+        "https://www.makemyperfumestore.com/products/giorgio-armani-stronger-with-you-150ml/124",
+        "https://www.makemyperfumestore.com/products/giorgio-armani-stronger-with-you-100ml/123",
+        "https://www.makemyperfumestore.com/products/giorgio-armani-stronger-with-you-50ml/122"
+      ],
+      "representative_url": "https://www.makemyperfumestore.com/products/giorgio-armani-stronger-with-you-100ml/123",
+      "site_name": "GIORGIO ARMANI STRONGER WITH YOU 100ML",
+      "image_url": "https://productimages.withfloats.com/new-converted/694e270eb71b26a60cdc2129.png",
+      "description": "",
+      "notes": {
+        "top": [],
+        "heart": [],
+        "base": []
+      },
+      "fetch_error": null
+    },
+    "givenchy-gentleman-2017": {
+      "base_slug": "givenchy-gentleman-2017",
+      "urls": [
+        "https://www.makemyperfumestore.com/products/givenchy-gentleman-2017-150ml/112",
+        "https://www.makemyperfumestore.com/products/givenchy-gentleman-2017-100ml/111",
+        "https://www.makemyperfumestore.com/products/givenchy-gentleman-2017-50ml/110"
+      ],
+      "representative_url": "https://www.makemyperfumestore.com/products/givenchy-gentleman-2017-100ml/111",
+      "site_name": "GIVENCHY GENTLEMAN (2017) 100ML",
+      "image_url": "https://productimages.withfloats.com/new-converted/694e1f8e6b64fb1e1ead107f.png",
+      "description": "",
+      "notes": {
+        "top": [],
+        "heart": [],
+        "base": []
+      },
+      "fetch_error": null
+    },
+    "givenchy-givenchy-pour-homme-blue-label": {
+      "base_slug": "givenchy-givenchy-pour-homme-blue-label",
+      "urls": [
+        "https://www.makemyperfumestore.com/products/givenchy-givenchy-pour-homme-blue-label-150ml/115",
+        "https://www.makemyperfumestore.com/products/givenchy-givenchy-pour-homme-blue-label-100ml/114",
+        "https://www.makemyperfumestore.com/products/givenchy-givenchy-pour-homme-blue-label-50ml/113"
+      ],
+      "representative_url": "https://www.makemyperfumestore.com/products/givenchy-givenchy-pour-homme-blue-label-100ml/114",
+      "site_name": "GIVENCHY GIVENCHY POUR HOMME BLUE LABEL 100ML",
+      "image_url": "https://productimages.withfloats.com/new-converted/694e204a7e70941385013438.png",
+      "description": "",
+      "notes": {
+        "top": [],
+        "heart": [],
+        "base": []
+      },
+      "fetch_error": null
+    },
+    "gucci-gucci-guilty-intense-pour-homme": {
+      "base_slug": "gucci-gucci-guilty-intense-pour-homme",
+      "urls": [
+        "https://www.makemyperfumestore.com/products/gucci-gucci-guilty-intense-pour-homme-150ml/100",
+        "https://www.makemyperfumestore.com/products/gucci-gucci-guilty-intense-pour-homme-100ml/99",
+        "https://www.makemyperfumestore.com/products/gucci-gucci-guilty-intense-pour-homme-50ml/98"
+      ],
+      "representative_url": "https://www.makemyperfumestore.com/products/gucci-gucci-guilty-intense-pour-homme-100ml/99",
+      "site_name": "GUCCI GUCCI GUILTY INTENSE POUR HOMME 100ML",
+      "image_url": "https://productimages.withfloats.com/new-converted/694e1c81c05a3e83d98de94b.png",
+      "description": "",
+      "notes": {
+        "top": [],
+        "heart": [],
+        "base": []
+      },
+      "fetch_error": null
+    },
+    "gucci-guilty-eau": {
+      "base_slug": "gucci-guilty-eau",
+      "urls": [
+        "https://www.makemyperfumestore.com/products/gucci-guilty-eau-150ml/109",
+        "https://www.makemyperfumestore.com/products/gucci-guilty-eau-100ml/108",
+        "https://www.makemyperfumestore.com/products/gucci-guilty-eau-50ml/107"
+      ],
+      "representative_url": "https://www.makemyperfumestore.com/products/gucci-guilty-eau-100ml/108",
+      "site_name": "GUCCI GUILTY EAU 100ML",
+      "image_url": "https://productimages.withfloats.com/new-converted/694e1edb822c3662a394ae11.png",
+      "description": "",
+      "notes": {
+        "top": [],
+        "heart": [],
+        "base": []
+      },
+      "fetch_error": null
+    },
+    "gucci-oud": {
+      "base_slug": "gucci-oud",
+      "urls": [
+        "https://www.makemyperfumestore.com/products/gucci-oud-150ml/106",
+        "https://www.makemyperfumestore.com/products/gucci-oud-100ml/105",
+        "https://www.makemyperfumestore.com/products/gucci-oud-50ml/104"
+      ],
+      "representative_url": "https://www.makemyperfumestore.com/products/gucci-oud-100ml/105",
+      "site_name": "GUCCI OUD 100ML",
+      "image_url": "https://productimages.withfloats.com/new-converted/694e1dc993291a31769df969.png",
+      "description": "",
+      "notes": {
+        "top": [],
+        "heart": [],
+        "base": []
+      },
+      "fetch_error": null
+    },
+    "gucci-the-voice-of-the-snake-eau-de-parfum": {
+      "base_slug": "gucci-the-voice-of-the-snake-eau-de-parfum",
+      "urls": [
+        "https://www.makemyperfumestore.com/products/gucci-the-voice-of-the-snake-eau-de-parfum-150ml/103",
+        "https://www.makemyperfumestore.com/products/gucci-the-voice-of-the-snake-eau-de-parfum-100ml/102",
+        "https://www.makemyperfumestore.com/products/gucci-the-voice-of-the-snake-eau-de-parfum-50ml/101"
+      ],
+      "representative_url": "https://www.makemyperfumestore.com/products/gucci-the-voice-of-the-snake-eau-de-parfum-100ml/102",
+      "site_name": "GUCCI THE VOICE OF THE SNAKE EAU DE PARFUM 100ML",
+      "image_url": "https://productimages.withfloats.com/new-converted/694e1d421667b65762e42024.png",
+      "description": "",
+      "notes": {
+        "top": [],
+        "heart": [],
+        "base": []
+      },
+      "fetch_error": null
+    },
+    "hermes-terre-d-hermes-pure-parfum": {
+      "base_slug": "hermes-terre-d-hermes-pure-parfum",
+      "urls": [
+        "https://www.makemyperfumestore.com/products/hermes-terre-d-hermes-pure-parfum-150ml/97",
+        "https://www.makemyperfumestore.com/products/hermes-terre-d-hermes-pure-parfum-100ml/96",
+        "https://www.makemyperfumestore.com/products/hermes-terre-d-hermes-pure-parfum-50ml/95"
+      ],
+      "representative_url": "https://www.makemyperfumestore.com/products/hermes-terre-dhermes-pure-parfum-100ml/96",
+      "site_name": "HERMES TERRE D'HERMES PURE PARFUM 100ML",
+      "image_url": "https://productimages.withfloats.com/new-converted/694e1b8d0d266ad00de09628.png",
+      "description": "",
+      "notes": {
+        "top": [],
+        "heart": [],
+        "base": []
+      },
+      "fetch_error": null
+    },
+    "hugo-boss-boss-bottled-night": {
+      "base_slug": "hugo-boss-boss-bottled-night",
+      "urls": [
+        "https://www.makemyperfumestore.com/products/hugo-boss-boss-bottled-night-150ml/94",
+        "https://www.makemyperfumestore.com/products/hugo-boss-boss-bottled-night-100ml/93",
+        "https://www.makemyperfumestore.com/products/hugo-boss-boss-bottled-night-50ml/92"
+      ],
+      "representative_url": "https://www.makemyperfumestore.com/products/hugo-boss-boss-bottled-night-100ml/93",
+      "site_name": "HUGO BOSS BOSS BOTTLED NIGHT 100ML",
+      "image_url": "https://productimages.withfloats.com/new-converted/694e1ada723d2b3fa1f24cde.png",
+      "description": "",
+      "notes": {
+        "top": [],
+        "heart": [],
+        "base": []
+      },
+      "fetch_error": null
+    },
+    "hugo-boss-hugo-man": {
+      "base_slug": "hugo-boss-hugo-man",
+      "urls": [
+        "https://www.makemyperfumestore.com/products/hugo-boss-hugo-man-150ml/91",
+        "https://www.makemyperfumestore.com/products/hugo-boss-hugo-man-100ml/90",
+        "https://www.makemyperfumestore.com/products/hugo-boss-hugo-man/89"
+      ],
+      "representative_url": "https://www.makemyperfumestore.com/products/hugo-boss-hugo-man-100ml/90",
+      "site_name": "HUGO BOSS HUGO MAN 100ML",
+      "image_url": "https://productimages.withfloats.com/new-converted/694e1a407e3d7f3ef69533a1.png",
+      "description": "",
+      "notes": {
+        "top": [],
+        "heart": [],
+        "base": []
+      },
+      "fetch_error": null
+    },
+    "i-homme-intense": {
+      "base_slug": "i-homme-intense",
+      "urls": [
+        "https://www.makemyperfumestore.com/products/i-homme-intense-150-ml/20",
+        "https://www.makemyperfumestore.com/products/i-homme-intense-100-ml/19",
+        "https://www.makemyperfumestore.com/products/i-homme-intense-50-ml/18"
+      ],
+      "representative_url": "https://www.makemyperfumestore.com/products/i-homme-intense-100-ml/19",
+      "site_name": "I HOMME INTENSE 100 ML",
+      "image_url": "https://productimages.withfloats.com/new-converted/693a7132376ec03c0664c3b0.png",
+      "description": "",
+      "notes": {
+        "top": [],
+        "heart": [],
+        "base": []
+      },
+      "fetch_error": null
+    },
+    "issey-miyake-l-eau-d-issey-pour-homme": {
+      "base_slug": "issey-miyake-l-eau-d-issey-pour-homme",
+      "urls": [
+        "https://www.makemyperfumestore.com/products/issey-miyake-l-eau-d-issey-pour-homme-100ml/87",
+        "https://www.makemyperfumestore.com/products/issey-miyake-l-eau-d-issey-pour-homme-50ml/86",
+        "https://www.makemyperfumestore.com/products/issey-miyake-l-eau-d-issey-pour-homme-150ml/88"
+      ],
+      "representative_url": "https://www.makemyperfumestore.com/products/issey-miyake-leau-dissey-pour-homme-100ml/87",
+      "site_name": "ISSEY MIYAKE L'EAU D'ISSEY POUR HOMME 100ML",
+      "image_url": "https://productimages.withfloats.com/new-converted/694e18bc822c3662a394ad21.png",
+      "description": "",
+      "notes": {
+        "top": [],
+        "heart": [],
+        "base": []
+      },
+      "fetch_error": null
+    },
+    "issey-miyake-l-eau-d-issey-pour-homme-in-fragrance": {
+      "base_slug": "issey-miyake-l-eau-d-issey-pour-homme-in-fragrance",
+      "urls": [
+        "https://www.makemyperfumestore.com/products/issey-miyake-l-eau-d-issey-pour-homme-in-fragrance-150ml/85",
+        "https://www.makemyperfumestore.com/products/issey-miyake-l-eau-d-issey-pour-homme-in-fragrance-100ml/84",
+        "https://www.makemyperfumestore.com/products/issey-miyake-l-eau-d-issey-pour-homme-in-fragrance-50ml/83"
+      ],
+      "representative_url": "https://www.makemyperfumestore.com/products/issey-miyake-leau-dissey-pour-homme-in-fragrance-100ml/84",
+      "site_name": "ISSEY MIYAKE L'EAU D'ISSEY POUR HOMME IN FRAGRANCE 100ML",
+      "image_url": "https://productimages.withfloats.com/new-converted/694e17a1ad3f0afb3a270af2.png",
+      "description": "",
+      "notes": {
+        "top": [],
+        "heart": [],
+        "base": []
+      },
+      "fetch_error": null
+    },
+    "jaquar-classic-black": {
+      "base_slug": "jaquar-classic-black",
+      "urls": [
+        "https://www.makemyperfumestore.com/products/jaquar-classic-black-150ml/76",
+        "https://www.makemyperfumestore.com/products/jaquar-classic-black-100ml/75",
+        "https://www.makemyperfumestore.com/products/jaquar-classic-black-50ml/74"
+      ],
+      "representative_url": "https://www.makemyperfumestore.com/products/jaquar-classic-black-100ml/75",
+      "site_name": "JAQUAR CLASSIC BLACK 100ML",
+      "image_url": "https://productimages.withfloats.com/new-converted/694a2df8bf4fe07b39c6f231.png",
+      "description": "",
+      "notes": {
+        "top": [],
+        "heart": [],
+        "base": []
+      },
+      "fetch_error": null
+    },
+    "jean-paul-gaultier-ultra-male": {
+      "base_slug": "jean-paul-gaultier-ultra-male",
+      "urls": [
+        "https://www.makemyperfumestore.com/products/jean-paul-gaultier-ultra-male-150-ml/82",
+        "https://www.makemyperfumestore.com/products/jean-paul-gaultier-ultra-male-100-ml/81",
+        "https://www.makemyperfumestore.com/products/jean-paul-gaultier-ultra-male-50-ml/80"
+      ],
+      "representative_url": "https://www.makemyperfumestore.com/products/jean-paul-gaultier-ultra-male-100-ml/81",
+      "site_name": "JEAN PAUL GAULTIER ULTRA MALE 100 ML",
+      "image_url": "https://productimages.withfloats.com/new-converted/694e16451270af7d98e13be0.png",
+      "description": "",
+      "notes": {
+        "top": [],
+        "heart": [],
+        "base": []
+      },
+      "fetch_error": null
+    },
+    "jimmy-choo": {
+      "base_slug": "jimmy-choo",
+      "urls": [
+        "https://www.makemyperfumestore.com/products/jimmy-choo-150ml/79",
+        "https://www.makemyperfumestore.com/products/jimmy-choo-100ml/78",
+        "https://www.makemyperfumestore.com/products/jimmy-choo-50ml/77"
+      ],
+      "representative_url": "https://www.makemyperfumestore.com/products/jimmy-choo-100ml/78",
+      "site_name": "JIMMY CHOO 100ML",
+      "image_url": "https://productimages.withfloats.com/new-converted/694a2ebb1e4092f757d90c95.png",
+      "description": "",
+      "notes": {
+        "top": [],
+        "heart": [],
+        "base": []
+      },
+      "fetch_error": null
+    },
+    "lacoste-eau-de-lacoste-12-12-red": {
+      "base_slug": "lacoste-eau-de-lacoste-12-12-red",
+      "urls": [
+        "https://www.makemyperfumestore.com/products/lacoste-eau-de-lacoste-12-12-red-150ml/70",
+        "https://www.makemyperfumestore.com/products/lacoste-eau-de-lacoste-12-12-red-100ml/69",
+        "https://www.makemyperfumestore.com/products/lacoste-eau-de-lacoste-12-12-red-50ml/68"
+      ],
+      "representative_url": "https://www.makemyperfumestore.com/products/lacoste-eau-de-lacoste-12-12-red-100ml/69",
+      "site_name": "LACOSTE EAU DE LACOSTE 12 12 RED 100ML",
+      "image_url": "https://productimages.withfloats.com/new-converted/694a28f21e4092f757d90b71.png",
+      "description": "",
+      "notes": {
+        "top": [],
+        "heart": [],
+        "base": []
+      },
+      "fetch_error": null
+    },
+    "lacoste-l-12-12-blanc": {
+      "base_slug": "lacoste-l-12-12-blanc",
+      "urls": [
+        "https://www.makemyperfumestore.com/products/lacoste-l-12-12-blanc-150ml/73",
+        "https://www.makemyperfumestore.com/products/lacoste-l-12-12-blanc-100ml/72",
+        "https://www.makemyperfumestore.com/products/lacoste-l-12-12-blanc-50ml/71"
+      ],
+      "representative_url": "https://www.makemyperfumestore.com/products/lacoste-l-12-12-blanc-100ml/72",
+      "site_name": "LACOSTE l 12 12 BLANC 100ML",
+      "image_url": "https://productimages.withfloats.com/new-converted/694a2cfe1e4092f757d90c00.png",
+      "description": "",
+      "notes": {
+        "top": [],
+        "heart": [],
+        "base": []
+      },
+      "fetch_error": null
+    },
+    "louis-vitton-afternoon-swim": {
+      "base_slug": "louis-vitton-afternoon-swim",
+      "urls": [
+        "https://www.makemyperfumestore.com/products/louis-vitton-afternoon-swim-150ml/67",
+        "https://www.makemyperfumestore.com/products/louis-vitton-afternoon-swim-100ml/66",
+        "https://www.makemyperfumestore.com/products/louis-vitton-afternoon-swim-50ml/65"
+      ],
+      "representative_url": "https://www.makemyperfumestore.com/products/louis-vitton-afternoon-swim-100ml/66",
+      "site_name": "LOUIS VITTON AFTERNOON SWIM 100ML",
+      "image_url": "https://productimages.withfloats.com/new-converted/694a281ff1084ef5940988f1.png",
+      "description": "",
+      "notes": {
+        "top": [],
+        "heart": [],
+        "base": []
+      },
+      "fetch_error": null
+    },
+    "louis-vuitton-ombre-nomade": {
+      "base_slug": "louis-vuitton-ombre-nomade",
+      "urls": [
+        "https://www.makemyperfumestore.com/products/louis-vuitton-ombre-nomade-150ml/64",
+        "https://www.makemyperfumestore.com/products/louis-vuitton-ombre-nomade-100ml/63",
+        "https://www.makemyperfumestore.com/products/louis-vuitton-ombre-nomade-50ml/62"
+      ],
+      "representative_url": "https://www.makemyperfumestore.com/products/louis-vuitton-ombre-nomade-100ml/63",
+      "site_name": "LOUIS VUITTON OMBRE NOMADE 100ML",
+      "image_url": "https://productimages.withfloats.com/new-converted/693fa260e26b94643bb086f7.png",
+      "description": "",
+      "notes": {
+        "top": [],
+        "heart": [],
+        "base": []
+      },
+      "fetch_error": null
+    },
+    "maison-francis-kurdjian-baccarat-rouge-540": {
+      "base_slug": "maison-francis-kurdjian-baccarat-rouge-540",
+      "urls": [
+        "https://www.makemyperfumestore.com/products/maison-francis-kurdjian-baccarat-rouge-540-150-ml/61",
+        "https://www.makemyperfumestore.com/products/maison-francis-kurdjian-baccarat-rouge-540-100-ml/60",
+        "https://www.makemyperfumestore.com/products/maison-francis-kurdjian-baccarat-rouge-540-50-ml/59"
+      ],
+      "representative_url": "https://www.makemyperfumestore.com/products/maison-francis-kurdjian-baccarat-rouge-540-100-ml/60",
+      "site_name": "MAISON FRANCIS KURDJIAN BACCARAT ROUGE 540 100 ML",
+      "image_url": "https://productimages.withfloats.com/new-converted/693fa13eb40f367672a265cb.png",
+      "description": "",
+      "notes": {
+        "top": [],
+        "heart": [],
+        "base": []
+      },
+      "fetch_error": null
+    },
+    "mancera-red-tobacco": {
+      "base_slug": "mancera-red-tobacco",
+      "urls": [
+        "https://www.makemyperfumestore.com/products/mancera-red-tobacco-150-ml/58",
+        "https://www.makemyperfumestore.com/products/mancera-red-tobacco-100-ml/57",
+        "https://www.makemyperfumestore.com/products/mancera-red-tobacco-50-ml/56"
+      ],
+      "representative_url": "https://www.makemyperfumestore.com/products/mancera-red-tobacco-100-ml/57",
+      "site_name": "MANCERA RED TOBACCO 100 ML",
+      "image_url": "https://productimages.withfloats.com/new-converted/693ba807663111ea2b80afd3.png",
+      "description": "",
+      "notes": {
+        "top": [],
+        "heart": [],
+        "base": []
+      },
+      "fetch_error": null
+    },
+    "mancera-roses-vanille": {
+      "base_slug": "mancera-roses-vanille",
+      "urls": [
+        "https://www.makemyperfumestore.com/products/mancera-roses-vanille-150-ml/55",
+        "https://www.makemyperfumestore.com/products/mancera-roses-vanille-100-ml/54",
+        "https://www.makemyperfumestore.com/products/mancera-roses-vanille-50-ml/53"
+      ],
+      "representative_url": "https://www.makemyperfumestore.com/products/mancera-roses-vanille-100-ml/54",
+      "site_name": "MANCERA ROSES VANILLE 100 ML",
+      "image_url": "https://productimages.withfloats.com/new-converted/693ba7685c2f3e2c34c9929c.png",
+      "description": "",
+      "notes": {
+        "top": [],
+        "heart": [],
+        "base": []
+      },
+      "fetch_error": null
+    },
+    "mercedes-benz-man": {
+      "base_slug": "mercedes-benz-man",
+      "urls": [
+        "https://www.makemyperfumestore.com/products/mercedes-benz-man-150-ml/52",
+        "https://www.makemyperfumestore.com/products/mercedes-benz-man-100-ml/51",
+        "https://www.makemyperfumestore.com/products/mercedes-benz-man/50"
+      ],
+      "representative_url": "https://www.makemyperfumestore.com/products/mercedes-benz-man-100-ml/51",
+      "site_name": "MERCEDES BENZ MAN 100 ML",
+      "image_url": "https://productimages.withfloats.com/new-converted/693ba6b34e467a3488c9520d.png",
+      "description": "",
+      "notes": {
+        "top": [],
+        "heart": [],
+        "base": []
+      },
+      "fetch_error": null
+    },
+    "montblanc-emblem": {
+      "base_slug": "montblanc-emblem",
+      "urls": [
+        "https://www.makemyperfumestore.com/products/montblanc-emblem-150-ml/49",
+        "https://www.makemyperfumestore.com/products/montblanc-emblem-100-ml/48",
+        "https://www.makemyperfumestore.com/products/montblanc-emblem-50-ml/47"
+      ],
+      "representative_url": "https://www.makemyperfumestore.com/products/montblanc-emblem-100-ml/48",
+      "site_name": "MONTBLANC EMBLEM 100 ML",
+      "image_url": "https://productimages.withfloats.com/new-converted/693ba6155d40b4b6b6be7e44.png",
+      "description": "",
+      "notes": {
+        "top": [],
+        "heart": [],
+        "base": []
+      },
+      "fetch_error": null
+    },
+    "montblanc-explorer": {
+      "base_slug": "montblanc-explorer",
+      "urls": [
+        "https://www.makemyperfumestore.com/products/montblanc-explorer-150ml/46",
+        "https://www.makemyperfumestore.com/products/montblanc-explorer-100ml/45",
+        "https://www.makemyperfumestore.com/products/montblanc-explorer-50ml/44"
+      ],
+      "representative_url": "https://www.makemyperfumestore.com/products/montblanc-explorer-100ml/45",
+      "site_name": "MONTBLANC EXPLORER 100ML",
+      "image_url": "https://productimages.withfloats.com/new-converted/693ba572c72b9efad23a8564.png",
+      "description": "",
+      "notes": {
+        "top": [],
+        "heart": [],
+        "base": []
+      },
+      "fetch_error": null
+    },
+    "montblanc-legend": {
+      "base_slug": "montblanc-legend",
+      "urls": [
+        "https://www.makemyperfumestore.com/products/montblanc-legend-150-ml/43",
+        "https://www.makemyperfumestore.com/products/montblanc-legend-100-ml/42",
+        "https://www.makemyperfumestore.com/products/montblanc-legend-50-ml/41"
+      ],
+      "representative_url": "https://www.makemyperfumestore.com/products/montblanc-legend-100-ml/42",
+      "site_name": "MONTBLANC LEGEND 100 ML",
+      "image_url": "https://productimages.withfloats.com/new-converted/693ba4c7be24fb28c8740abb.png",
+      "description": "",
+      "notes": {
+        "top": [],
+        "heart": [],
+        "base": []
+      },
+      "fetch_error": null
+    },
+    "moschino-toy-boy": {
+      "base_slug": "moschino-toy-boy",
+      "urls": [
+        "https://www.makemyperfumestore.com/products/moschino-toy-boy-150-ml/38",
+        "https://www.makemyperfumestore.com/products/moschino-toy-boy-100-ml/37",
+        "https://www.makemyperfumestore.com/products/moschino-toy-boy-50-ml/36"
+      ],
+      "representative_url": "https://www.makemyperfumestore.com/products/moschino-toy-boy-100-ml/37",
+      "site_name": "MOSCHINO TOY BOY 100 ML",
+      "image_url": "https://productimages.withfloats.com/new-converted/693a75f8bc4dd15eed71a68b.png",
+      "description": "",
+      "notes": {
+        "top": [],
+        "heart": [],
+        "base": []
+      },
+      "fetch_error": null
+    },
+    "nasomatto-black-afgano": {
+      "base_slug": "nasomatto-black-afgano",
+      "urls": [
+        "https://www.makemyperfumestore.com/products/nasomatto-black-afgano-150-ml/35",
+        "https://www.makemyperfumestore.com/products/nasomatto-black-afgano-100-ml/34",
+        "https://www.makemyperfumestore.com/products/nasomatto-black-afgano/33"
+      ],
+      "representative_url": "https://www.makemyperfumestore.com/products/nasomatto-black-afgano-100-ml/34",
+      "site_name": "NASOMATTO BLACK AFGANO 100 ML",
+      "image_url": "https://productimages.withfloats.com/new-converted/693a7545eb084ef39afd3d8f.png",
+      "description": "",
+      "notes": {
+        "top": [],
+        "heart": [],
+        "base": []
+      },
+      "fetch_error": null
+    },
+    "paco-rabanne": {
+      "base_slug": "paco-rabanne",
+      "urls": [
+        "https://www.makemyperfumestore.com/products/paco-rabanne-150-ml/29",
+        "https://www.makemyperfumestore.com/products/paco-rabanne-100-ml/28",
+        "https://www.makemyperfumestore.com/products/paco-rabanne-50-ml/27"
+      ],
+      "representative_url": "https://www.makemyperfumestore.com/products/paco-rabanne-100-ml/28",
+      "site_name": "PACO RABANNE 100 ML",
+      "image_url": "https://productimages.withfloats.com/new-converted/693a73c8086555b3313ec31b.png",
+      "description": "",
+      "notes": {
+        "top": [],
+        "heart": [],
+        "base": []
+      },
+      "fetch_error": null
+    },
+    "paco-rabanne-black-xs": {
+      "base_slug": "paco-rabanne-black-xs",
+      "urls": [
+        "https://www.makemyperfumestore.com/products/paco-rabanne-black-xs-150-ml/32",
+        "https://www.makemyperfumestore.com/products/paco-rabanne-black-xs-100-ml/31",
+        "https://www.makemyperfumestore.com/products/paco-rabanne-black-xs-50-ml/30"
+      ],
+      "representative_url": "https://www.makemyperfumestore.com/products/paco-rabanne-black-xs-100-ml/31",
+      "site_name": "PACO RABANNE BLACK XS 100 ML",
+      "image_url": "https://productimages.withfloats.com/new-converted/693a748e6056c1a22ecef356.png",
+      "description": "",
+      "notes": {
+        "top": [],
+        "heart": [],
+        "base": []
+      },
+      "fetch_error": null
+    },
+    "prada-i-homme": {
+      "base_slug": "prada-i-homme",
+      "urls": [
+        "https://www.makemyperfumestore.com/products/prada-i-homme-150-ml/17",
+        "https://www.makemyperfumestore.com/products/prada-i-homme-100-ml/16",
+        "https://www.makemyperfumestore.com/products/prada-i-homme-50-ml/15"
+      ],
+      "representative_url": "https://www.makemyperfumestore.com/products/prada-i-homme-100-ml/16",
+      "site_name": "PRADA I HOMME 100 ML",
+      "image_url": "https://productimages.withfloats.com/new-converted/693a704e407864197c5f7892.png",
+      "description": "",
+      "notes": {
+        "top": [],
+        "heart": [],
+        "base": []
+      },
+      "fetch_error": null
+    },
+    "prada-luna-rossa-carbon": {
+      "base_slug": "prada-luna-rossa-carbon",
+      "urls": [
+        "https://www.makemyperfumestore.com/products/prada-luna-rossa-carbon-150ml/14",
+        "https://www.makemyperfumestore.com/products/prada-luna-rossa-carbon-100ml/13",
+        "https://www.makemyperfumestore.com/products/prada-luna-rossa-carbon/12"
+      ],
+      "representative_url": "https://www.makemyperfumestore.com/products/prada-luna-rossa-carbon-100ml/13",
+      "site_name": "prada luna rossa carbon 100ml",
+      "image_url": "https://productimages.withfloats.com/new-converted/693a6f7abf77fedb8ec63635.png",
+      "description": "",
+      "notes": {
+        "top": [],
+        "heart": [],
+        "base": []
+      },
+      "fetch_error": null
+    }
+  }
+}

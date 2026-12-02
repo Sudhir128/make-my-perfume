@@ -83,6 +83,25 @@
   text-decoration: underline;
 }
 
+.linePersonalisation {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  margin: var(--s-1) 0;
+  padding: 3px var(--s-2);
+  border-radius: var(--radius-small);
+  background: var(--surface);
+  border: 1px dashed var(--line);
+  color: var(--accent);
+  font-size: var(--t-xs);
+  letter-spacing: 0.02em;
+}
+
+.linePersonalisation strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
 .lineActions {
   display: flex;
   flex-wrap: wrap;

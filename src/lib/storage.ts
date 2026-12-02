@@ -4,7 +4,8 @@
  * 2. Supabase Storage client integration for product images in bucket 'product-images'.
  */
 import type { StateStorage } from 'zustand/middleware';
-import { getSupabase } from './supabase';
+import { getAdminSupabase, getSupabase } from './supabase';
+import { getSupabaseConfig } from './supabaseConfig';
 
 // ── 1. LocalStorage Safe Adapter ────────────────────────────────────────────
 // localStorage can be missing or throw (private windows, blocked site data).
@@ -54,45 +55,60 @@ export interface StorageUploadResult {
   filename: string;
 }
 
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif']);
+
 /**
- * Uploads a perfume image file to the Supabase `product-images` storage bucket.
- * Falls back to an offline Data URL in non-connected or testing environments.
+ * Uploads a verified image file to `product-images` via the authenticated admin client.
+ * Enforces 10 MB size and safe image MIME allowlist (excluding SVG/XSS payloads).
+ * Falls back to local Data URL only when Supabase is unconfigured (offline/test runs).
  */
 export async function uploadProductImage(
   file: File,
   prefix = 'perfumes',
 ): Promise<StorageUploadResult> {
+  if (file.size > MAX_IMAGE_BYTES) {
+    throw new Error('Image exceeds the 10 MB bucket upload limit.');
+  }
+  if (file.type && !ALLOWED_IMAGE_TYPES.has(file.type.toLowerCase())) {
+    throw new Error(`Unsupported image format (${file.type}). Use PNG, JPEG, WebP, or AVIF.`);
+  }
+
   const sanitizedName = file.name
     .toLowerCase()
     .replace(/[^a-z0-9.]/g, '-')
     .replace(/-+/g, '-');
   const path = `${prefix}/${Date.now()}-${sanitizedName}`;
 
+  let backendConfigured = false;
   try {
-    const supabase = await getSupabase();
-    const { data, error } = await supabase.storage.from(BUCKET_NAME).upload(path, file, {
-      cacheControl: '3600',
-      upsert: true,
-      contentType: file.type || 'image/jpeg',
-    });
+    const cfg = await getSupabaseConfig();
+    backendConfigured = Boolean(cfg.projectUrl && cfg.anonKey);
+  } catch {
+    backendConfigured = false;
+  }
 
-    if (error) {
-      console.warn('Supabase storage upload returned error, using local data fallback:', error.message);
-      return readAsDataUrl(file, path);
-    }
-
-    const { data: publicData } = supabase.storage.from(BUCKET_NAME).getPublicUrl(data.path);
-    return {
-      url: publicData.publicUrl,
-      path: data.path,
-      filename: file.name,
-    };
-  } catch (err) {
-    if (import.meta.env?.MODE !== 'test') {
-      console.warn('Storage upload network failure, using local data fallback:', err instanceof Error ? err.message : err);
-    }
+  if (!backendConfigured) {
     return readAsDataUrl(file, path);
   }
+
+  const supabase = await getAdminSupabase();
+  const { data, error } = await supabase.storage.from(BUCKET_NAME).upload(path, file, {
+    cacheControl: '3600',
+    upsert: true,
+    contentType: file.type || 'image/jpeg',
+  });
+
+  if (error) {
+    throw new Error(`Supabase Storage upload failed: ${error.message}`);
+  }
+
+  const { data: publicData } = supabase.storage.from(BUCKET_NAME).getPublicUrl(data.path);
+  return {
+    url: publicData.publicUrl,
+    path: data.path,
+    filename: file.name,
+  };
 }
 
 /**

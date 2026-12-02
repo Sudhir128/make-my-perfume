@@ -385,3 +385,342 @@
     flex-basis: 4.25rem;
   }
 }
+
+/* Option header with per-ml rate badge */
+.optionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.unitRateBadge {
+  font-size: var(--t-xs);
+  letter-spacing: 0.05em;
+  color: var(--ink-soft);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  padding: 2px var(--s-2);
+  border-radius: var(--radius-pill);
+}
+
+.sizeTitle {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.sizeFormat {
+  font-size: var(--t-xs);
+  color: var(--ink-soft);
+  margin-left: 4px;
+}
+
+.sizeRate {
+  font-size: var(--t-xs);
+  color: var(--ink-soft);
+  margin-left: 6px;
+}
+
+.bestValueOption {
+  position: relative;
+  border-color: var(--accent);
+}
+
+.bestValTag {
+  font-size: 0.65rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: var(--ink);
+  color: var(--surface);
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  margin-left: 6px;
+  font-weight: 600;
+}
+
+/* Complimentary Flacon Personalisation Card */
+.personaliseCard {
+  margin-top: var(--s-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+  background: var(--surface);
+  overflow: hidden;
+  transition: border-color var(--d-base) var(--ease-out);
+}
+
+.personaliseCard:focus-within {
+  border-color: var(--accent);
+}
+
+.personaliseToggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: var(--s-3) var(--s-4);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+}
+
+.personaliseLeft {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.personaliseIcon {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.personaliseTitle {
+  display: block;
+  font-weight: 600;
+  font-size: var(--t-sm);
+  color: var(--ink);
+}
+
+.personaliseSubtitle {
+  display: block;
+  font-size: var(--t-xs);
+  color: var(--ink-soft);
+  margin-top: 1px;
+}
+
+.personaliseAction {
+  font-size: var(--t-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  white-space: nowrap;
+  padding: 4px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--canvas);
+}
+
+.personaliseBody {
+  padding: 0 var(--s-4) var(--s-4);
+  border-top: 1px dashed var(--line);
+  margin-top: 2px;
+  padding-top: var(--s-3);
+}
+
+.inscriptionLabel {
+  display: block;
+  font-size: var(--t-xs);
+  color: var(--ink-soft);
+  margin-bottom: var(--s-2);
+}
+
+.inscriptionInputRow {
+  display: flex;
+  gap: var(--s-2);
+}
+
+.inscriptionInput {
+  flex: 1;
+  min-height: 2.5rem;
+  padding: 0 var(--s-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--f-display);
+  font-size: var(--t-md);
+  letter-spacing: 0.04em;
+}
+
+.inscriptionInput:focus {
+  outline: 2px solid var(--ink);
+  border-color: transparent;
+}
+
+.clearInscription {
+  padding: 0 var(--s-3);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+  color: var(--ink-soft);
+  font-size: var(--t-xs);
+  cursor: pointer;
+}
+
+.inscriptionPreview {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  margin-top: var(--s-2);
+  padding: var(--s-2) var(--s-3);
+  background: var(--canvas);
+  border-radius: var(--radius-small);
+  color: var(--accent);
+  font-size: var(--t-xs);
+}
+
+.inscriptionPreview strong {
+  color: var(--ink);
+  font-family: var(--f-display);
+  letter-spacing: 0.05em;
+  font-size: var(--t-sm);
+}
+
+.inscriptionHint {
+  font-size: var(--t-xs);
+  color: var(--ink-soft);
+  margin: var(--s-2) 0 0;
+  font-style: italic;
+}
+
+/* Trust Strip */
+.trustStrip {
+  display: grid;
+  gap: var(--s-2);
+  margin-top: var(--s-4);
+  padding: var(--s-3) var(--s-4);
+  background: var(--surface);
+  border-radius: var(--radius-small);
+  border: 1px solid var(--line);
+}
+
+.trustItem {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-size: var(--t-xs);
+  color: var(--ink);
+  letter-spacing: 0.02em;
+}
+
+.trustIcon {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+/* Delivery & Pincode Checker */
+.deliveryBox {
+  margin-top: var(--s-3);
+  padding: var(--s-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+  background: var(--surface);
+}
+
+.deliveryHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--s-3);
+}
+
+.deliveryTitleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.deliveryHeadIcon {
+  color: var(--accent);
+}
+
+.deliveryTitle {
+  font-weight: 600;
+  font-size: var(--t-sm);
+  color: var(--ink);
+}
+
+.dispatchGuarantee {
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.pincodeForm {
+  display: flex;
+  gap: var(--s-2);
+}
+
+.pincodeInput {
+  flex: 1;
+  min-height: 2.5rem;
+  padding: 0 var(--s-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+  background: var(--canvas);
+  color: var(--ink);
+  font-size: var(--t-sm);
+  letter-spacing: 0.08em;
+}
+
+.pincodeInput:focus {
+  outline: 2px solid var(--ink);
+  border-color: transparent;
+}
+
+.pincodeButton {
+  min-height: 2.5rem;
+  padding: 0 var(--s-4);
+  border: none;
+  border-radius: var(--radius-small);
+  background: var(--ink);
+  color: var(--surface);
+  font-size: var(--t-xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.deliveryResult {
+  margin-top: var(--s-3);
+  padding: var(--s-3);
+  border-radius: var(--radius-small);
+  font-size: var(--t-xs);
+  line-height: 1.45;
+}
+
+.deliverySuccess {
+  background: #f0f7f2;
+  border: 1px solid #cce5d5;
+  color: #1b5332;
+}
+
+.deliveryError {
+  background: #fdf2f2;
+  border: 1px solid #f9d2d2;
+  color: #922b2b;
+}
+
+.deliveryResultHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--s-1);
+  margin-bottom: 2px;
+}
+
+.deliveryMessage {
+  margin: 0;
+  color: inherit;
+}
+
+/* Tropical performance guide */
+.climateGuide {
+  margin: 0 0 var(--s-5);
+}
+
+.climateTip {
+  margin: var(--s-3) 0 0;
+  padding: var(--s-2) var(--s-3);
+  border-left: 2px solid var(--accent);
+  background: var(--surface);
+  font-size: var(--t-xs);
+  color: var(--ink-soft);
+  line-height: 1.45;
+}
+
+.climateTip strong {
+  color: var(--ink);
+}

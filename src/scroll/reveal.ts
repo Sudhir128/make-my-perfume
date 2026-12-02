@@ -10,6 +10,7 @@
  * reveals it immediately, and printing reveals everything.
  */
 import { useEffect, type RefObject } from 'react';
+import { subscribeScroll } from './scheduler';
 
 export const MOTION_CLASS = 'motion-ok';
 const STAGGER_MS = 90;
@@ -44,7 +45,7 @@ function observer() {
           reveal(e.target);
         });
       },
-      { rootMargin: '0px 0px -12% 0px', threshold: 0 },
+      { rootMargin: '0px 0px -4% 0px', threshold: 0 },
     );
   }
   return io;
@@ -75,8 +76,10 @@ export function initMotion() {
 }
 
 function revealPassed() {
+  const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
   document.querySelectorAll('[data-reveal]:not([data-revealed])').forEach((el) => {
-    if (el.getBoundingClientRect().bottom <= 0) reveal(el);
+    const rect = el.getBoundingClientRect();
+    if (rect.bottom <= 0 || (atBottom && rect.top < window.innerHeight)) reveal(el);
   });
 }
 
@@ -90,6 +93,30 @@ export function useReveal(ref: RefObject<Element | null>) {
       return;
     }
     observer().observe(el);
-    return () => io?.unobserve(el);
+    let unsub: (() => void) | null = null;
+    unsub = subscribeScroll(el, () => {
+      if (el.hasAttribute('data-revealed')) {
+        unsub?.();
+        unsub = null;
+        return;
+      }
+      const rect = el.getBoundingClientRect();
+      const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+      const limit = atBottom ? window.innerHeight : window.innerHeight * 0.96;
+      if (rect.height > 0 && (rect.bottom <= 0 || (rect.top < limit && rect.bottom > 0))) {
+        reveal(el);
+        unsub?.();
+        unsub = null;
+      }
+    });
+    if (el.hasAttribute('data-revealed')) {
+      unsub();
+      unsub = null;
+    }
+    return () => {
+      io?.unobserve(el);
+      unsub?.();
+      unsub = null;
+    };
   }, [ref]);
 }

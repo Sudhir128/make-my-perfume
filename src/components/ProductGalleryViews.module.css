@@ -1,0 +1,349 @@
+/* Bespoke per-product gallery stage views (Label, Scent Pyramid, Format Scale) */
+
+.cardStage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 100%;
+  height: 100%;
+  padding: clamp(1.25rem, 4vw, 2.25rem);
+  background: var(--surface);
+  color: var(--ink);
+  overflow: hidden;
+}
+
+/* View 2: Bespoke Atelier Label & Linen Box Preview */
+.labelStage {
+  background:
+    radial-gradient(circle at 80% 15%, rgba(201, 154, 75, 0.14), transparent 55%),
+    linear-gradient(155deg, var(--bg) 0%, var(--surface) 58%, var(--bg-alt) 100%);
+  align-items: center;
+  justify-content: center;
+}
+
+.linenBoxBackdrop {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(88%, 24rem);
+  aspect-ratio: 4 / 4.4;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+  box-shadow:
+    0 24px 48px -18px rgba(26, 22, 18, 0.16),
+    inset 0 0 0 8px var(--bg);
+}
+
+.labelPaper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  text-align: center;
+  width: 100%;
+  height: 100%;
+  padding: clamp(1rem, 2.8vw, 1.75rem) clamp(0.9rem, 2.5vw, 1.5rem);
+  background: var(--surface);
+  border: 1px solid var(--decor);
+  box-shadow: inset 0 0 0 3px var(--surface), inset 0 0 0 4px var(--line);
+}
+
+.labelBrand {
+  margin: 0;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.labelCenter {
+  display: grid;
+  gap: 0.4rem;
+  margin-block: auto;
+  padding-block: 0.75rem;
+}
+
+.labelFamily {
+  margin: 0;
+  font-size: 0.65rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.labelTitle {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: clamp(1.5rem, 3.2vw, 2.1rem);
+  font-weight: 600;
+  line-height: 1.05;
+  color: var(--ink);
+}
+
+.labelNotes {
+  margin: 0.25rem 0 0;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.labelInscriptionBox {
+  width: 100%;
+  margin-top: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-top: 1px dashed var(--line);
+  border-bottom: 1px dashed var(--line);
+}
+
+.labelInscriptionLabel {
+  display: block;
+  font-size: 0.62rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  margin-bottom: 0.2rem;
+}
+
+.labelInscriptionValue {
+  margin: 0;
+  font-family: var(--f-display);
+  font-style: italic;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--ink);
+  word-break: break-word;
+}
+
+.labelInscriptionEmpty {
+  margin: 0;
+  font-size: 0.75rem;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.labelMeta {
+  margin: 0;
+  font-size: 0.65rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+/* View 3: Olfactory Pyramid & Notes Architecture */
+.pyramidStage {
+  background:
+    radial-gradient(circle at 18% 12%, rgba(201, 154, 75, 0.12), transparent 50%),
+    linear-gradient(180deg, var(--surface) 0%, var(--bg) 100%);
+}
+
+.stageHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding-bottom: var(--s-3);
+  border-bottom: 1px solid var(--line);
+}
+
+.stageEyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: var(--t-xs);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.stageTagline {
+  margin: var(--s-2) 0 0;
+  font-family: var(--f-display);
+  font-style: italic;
+  font-size: clamp(1.1rem, 2.2vw, 1.35rem);
+  color: var(--ink);
+}
+
+.pyramidTiers {
+  display: grid;
+  gap: var(--s-3);
+  margin-block: auto;
+  padding-block: var(--s-4);
+}
+
+.tierCard {
+  display: grid;
+  gap: 0.3rem;
+  padding: var(--s-3) var(--s-4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--decor);
+  border-radius: var(--radius-small);
+}
+
+.tierTop {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-2);
+}
+
+.tierName {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.tierTiming {
+  font-size: 0.7rem;
+  color: var(--ink-soft);
+}
+
+.tierNotes {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: clamp(1.05rem, 2vw, 1.25rem);
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.stageFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--line);
+  font-size: var(--t-xs);
+  color: var(--ink-soft);
+}
+
+/* View 4: Format & Size Scale (Interactive & Synced with Size Selector) */
+.formatStage {
+  background:
+    radial-gradient(circle at 50% 85%, rgba(201, 154, 75, 0.12), transparent 60%),
+    var(--surface);
+}
+
+.formatGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(5.25rem, 1fr));
+  align-items: end;
+  gap: var(--s-2);
+  margin-block: auto;
+  padding-block: var(--s-4);
+}
+
+.formatOptionBtn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.45rem;
+  padding: var(--s-3) var(--s-2);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+  cursor: pointer;
+  color: var(--ink);
+  transition: border-color var(--d-base) var(--ease-out), background-color var(--d-base) var(--ease-out), transform var(--d-base) var(--ease-out);
+}
+
+.formatOptionBtn:hover {
+  border-color: var(--ink-soft);
+}
+
+.formatOptionActive {
+  background: var(--surface);
+  border: 2px solid var(--ink);
+  box-shadow: var(--e1);
+}
+
+.bottleSilhouetteWrap {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 6.25rem;
+}
+
+.bottleSilhouette {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.bottleCap {
+  background: linear-gradient(90deg, #b88a36 0%, #e5be6e 50%, #a57728 100%);
+  border-radius: 2px 2px 0 0;
+}
+
+.bottleBody {
+  border: 1px solid var(--ink);
+  border-radius: 3px;
+  background: linear-gradient(160deg, #2a241e 0%, #14110e 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bottleBodyAttar {
+  border-radius: 4px;
+  background: linear-gradient(160deg, #b97d22 0%, #7a4e10 100%);
+}
+
+.formatSizeText {
+  font-size: var(--t-sm);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.formatKindText {
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.formatPriceText {
+  font-size: var(--t-xs);
+  font-weight: 600;
+  color: var(--accent);
+}
+
+/* Thumbnail mini-badges */
+.thumbMini {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  width: 100%;
+  height: 100%;
+  padding: 0.25rem;
+  background: var(--bg);
+  border-radius: 2px;
+  color: var(--ink);
+  text-align: center;
+}
+
+.thumbMiniLabel {
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink);
+  line-height: 1;
+}
+
+.thumbMiniSub {
+  font-size: 0.55rem;
+  color: var(--ink-soft);
+  line-height: 1;
+}

@@ -32,13 +32,17 @@ try {
   check('URL parses', false);
   process.exit(1);
 }
-try {
-  const payload = JSON.parse(Buffer.from(key.split('.')[1], 'base64url').toString('utf8'));
-  check('key role is anon', payload.role === 'anon', `(role: ${payload.role})`);
-  check('key matches project', payload.ref === host.split('.')[0]);
-  check('key not expired', !payload.exp || payload.exp * 1000 > Date.now());
-} catch {
-  check('key is a readable JWT', false);
+if (key.startsWith('sb_publishable_')) {
+  check('key is modern publishable key', true, '(sb_publishable_ format)');
+} else {
+  try {
+    const payload = JSON.parse(Buffer.from(key.split('.')[1], 'base64url').toString('utf8'));
+    check('key role is anon', payload.role === 'anon', `(role: ${payload.role})`);
+    check('key matches project', payload.ref === host.split('.')[0]);
+    check('key not expired', !payload.exp || payload.exp * 1000 > Date.now());
+  } catch {
+    check('key is a readable JWT', false);
+  }
 }
 
 const probe = async (path, apikey) => {

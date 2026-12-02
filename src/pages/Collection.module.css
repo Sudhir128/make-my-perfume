@@ -240,6 +240,12 @@
   list-style: none;
 }
 
+.moreWrap {
+  display: flex;
+  justify-content: center;
+  padding-top: var(--s-6);
+}
+
 .empty {
   display: grid;
   justify-items: start;
